@@ -62,6 +62,7 @@ type supportRow struct {
 
 type supportView struct {
 	RangeLabel  string
+	StatusLabel string
 	GeneratedAt string
 	Summary     []supportStatCard
 	Companies   []supportCompanyRow
@@ -92,6 +93,7 @@ func newSupportView(r *data.SupportReport) supportView {
 
 	v := supportView{
 		RangeLabel:  supportRangeLabel(r.From, r.To),
+		StatusLabel: supportStatusLabel(r.Status),
 		GeneratedAt: r.GeneratedAt.Format("2 Jan 2006, 15:04"),
 		Total:       len(r.Rows),
 		Empty:       len(r.Rows) == 0,
@@ -185,6 +187,20 @@ func supportRangeLabel(from, to string) string {
 		return "From " + f.Format("2 Jan 2006")
 	default:
 		return "All time"
+	}
+}
+
+// supportStatusLabel names the handover status the report is limited to, or
+// nothing when it covers every handover. It is printed beside the range so a
+// filtered PDF cannot be mistaken for a full one.
+func supportStatusLabel(status string) string {
+	switch status {
+	case data.SupportStatusPending:
+		return "Status: Pending"
+	case data.SupportStatusSolved:
+		return "Status: OK"
+	default:
+		return ""
 	}
 }
 

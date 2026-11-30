@@ -123,6 +123,7 @@ func (app *application) listSupportRequestsHandler(w http.ResponseWriter, r *htt
 	qs := r.URL.Query()
 	from := app.readString(qs, "from", "")
 	to := app.readString(qs, "to", "")
+	status, statusOK := data.NormalizeSupportStatusFilter(app.readString(qs, "status", ""))
 
 	v := validator.New()
 	for field, value := range map[string]string{"from": from, "to": to} {
@@ -133,12 +134,15 @@ func (app *application) listSupportRequestsHandler(w http.ResponseWriter, r *htt
 	if from != "" && to != "" {
 		v.Check(from <= to, "from", "must be on or before the end date")
 	}
+	if !statusOK {
+		v.AddError("status", "must be one of pending or solved")
+	}
 	if !v.Valid() {
 		app.failedValidationResponse(w, r, v.Errors)
 		return
 	}
 
-	stats, err := app.models.SupportRequests.GetStats(from, to)
+	stats, err := app.models.SupportRequests.GetStats(from, to, status)
 	if err != nil {
 		app.serverErrorResponse(w, r, err)
 		return
@@ -148,7 +152,7 @@ func (app *application) listSupportRequestsHandler(w http.ResponseWriter, r *htt
 	// table below shows only the first page of it.
 	limit, capped := app.readLimit(r)
 
-	requests, total, err := app.models.SupportRequests.GetList(from, to, limit)
+	requests, total, err := app.models.SupportRequests.GetList(from, to, status, limit)
 	if err != nil {
 		app.serverErrorResponse(w, r, err)
 		return

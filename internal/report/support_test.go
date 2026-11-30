@@ -189,3 +189,35 @@ func TestSupportRangeLabel(t *testing.T) {
 		}
 	}
 }
+
+// A filtered PDF must say which handovers it covers, otherwise a pending-only
+// report reads like a report of every handover in the period.
+func TestRenderSupportHTMLStatusFilter(t *testing.T) {
+	r := supportFixture()
+	r.Status = data.SupportStatusPending
+	r.Rows = r.Rows[1:]
+
+	html, err := RenderSupportHTML(r)
+	if err != nil {
+		t.Fatalf("RenderSupportHTML: %v", err)
+	}
+	for _, want := range []string{"Status: Pending", "Handovers <span class=\"count\">(1)</span>"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("rendered report is missing %q", want)
+		}
+	}
+}
+
+func TestSupportStatusLabel(t *testing.T) {
+	tests := []struct{ status, want string }{
+		{"", ""},
+		{data.SupportStatusPending, "Status: Pending"},
+		{data.SupportStatusSolved, "Status: OK"},
+		{"open", ""},
+	}
+	for _, tc := range tests {
+		if got := supportStatusLabel(tc.status); got != tc.want {
+			t.Errorf("supportStatusLabel(%q) = %q, want %q", tc.status, got, tc.want)
+		}
+	}
+}

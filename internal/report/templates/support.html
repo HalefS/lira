@@ -27,13 +27,14 @@ tbody tr.pending td { background: var(--amber-lt); }
   </div>
   <div class="right" style="margin-left:auto">
     <div class="date">{{.RangeLabel}}</div>
+    {{if .StatusLabel}}<div class="date">{{.StatusLabel}}</div>{{end}}
     <div class="gen">Generated {{.GeneratedAt}}</div>
   </div>
 </div>
 
 <div class="band-bottom">
   <span>LIRA — Llana IT Reporting &amp; Alerts</span>
-  <span>Report for {{.RangeLabel}}</span>
+  <span>Report for {{.RangeLabel}}{{if .StatusLabel}} · {{.StatusLabel}}{{end}}</span>
 </div>
 
 <div class="sheet">

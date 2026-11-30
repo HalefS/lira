@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/HalefS/lira/internal/data"
 	"github.com/HalefS/lira/internal/report"
 )
 
@@ -342,12 +343,15 @@ func (app *application) rangeReportPDFHandler(w http.ResponseWriter, r *http.Req
 	w.Write(pdf)
 }
 
-// supportReportRange validates the optional range of the third-party support
-// report. Unlike the issue reports, an unbounded range is legitimate here: the
-// support page opens on "All time", so a missing from or to means "no bound".
-func (app *application) supportReportRange(w http.ResponseWriter, r *http.Request) (string, string, bool) {
-	from := app.readString(r.URL.Query(), "from", "")
-	to := app.readString(r.URL.Query(), "to", "")
+// supportReportRange validates the optional range and status of the
+// third-party support report. Unlike the issue reports, an unbounded range is
+// legitimate here: the support page opens on "All time", so a missing from or
+// to means "no bound". The same goes for a missing status, which means every
+// handover rather than only the pending or only the resolved ones.
+func (app *application) supportReportRange(w http.ResponseWriter, r *http.Request) (string, string, string, bool) {
+	qs := r.URL.Query()
+	from := app.readString(qs, "from", "")
+	to := app.readString(qs, "to", "")
 	for _, value := range []string{from, to} {
 		if value == "" {
 			continue
@@ -356,23 +360,28 @@ func (app *application) supportReportRange(w http.ResponseWriter, r *http.Reques
 		// right shape but would otherwise reach the query as 501-worthy input.
 		if !dateParamPattern.MatchString(value) {
 			app.errorResponse(w, r, http.StatusBadRequest, "from and to must be dates in YYYY-MM-DD format")
-			return "", "", false
+			return "", "", "", false
 		}
 		if _, err := time.Parse("2006-01-02", value); err != nil {
 			app.errorResponse(w, r, http.StatusBadRequest, "from and to must be dates in YYYY-MM-DD format")
-			return "", "", false
+			return "", "", "", false
 		}
 	}
 	// YYYY-MM-DD sorts lexicographically, so this is the same test as comparing
 	// parsed dates without giving a malformed-but-shaped value a second chance.
 	if from != "" && to != "" && from > to {
 		app.errorResponse(w, r, http.StatusBadRequest, "from must not be after to")
-		return "", "", false
+		return "", "", "", false
 	}
-	return from, to, true
+	status, ok := data.NormalizeSupportStatusFilter(app.readString(qs, "status", ""))
+	if !ok {
+		app.errorResponse(w, r, http.StatusBadRequest, "status must be pending or solved")
+		return "", "", "", false
+	}
+	return from, to, status, true
 }
 
-// GET /v1/support-requests/report.pdf?from=YYYY-MM-DD&to=YYYY-MM-DD
+// GET /v1/support-requests/report.pdf?from=YYYY-MM-DD&to=YYYY-MM-DD&status=pending|solved
 //
 // The third-party handovers as a printable report. This is where issues with a
 // handover ARE reported: the issue reports leave them out so that a vendor's
@@ -381,7 +390,7 @@ func (app *application) supportReportRange(w http.ResponseWriter, r *http.Reques
 //
 // Readable by any authenticated user, matching the JSON endpoint it sits beside.
 func (app *application) supportReportPDFHandler(w http.ResponseWriter, r *http.Request) {
-	from, to, ok := app.supportReportRange(w, r)
+	from, to, status, ok := app.supportReportRange(w, r)
 	if !ok {
 		return
 	}
@@ -395,7 +404,7 @@ func (app *application) supportReportPDFHandler(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	rep, err := app.models.SupportRequests.GetReport(from, to)
+	rep, err := app.models.SupportRequests.GetReport(from, to, status)
 	if err != nil {
 		app.serverErrorResponse(w, r, err)
 		return
@@ -423,6 +432,9 @@ func (app *application) supportReportPDFHandler(w http.ResponseWriter, r *http.R
 		name += "-until-" + to
 	case from != "":
 		name += "-from-" + from
+	}
+	if status != "" {
+		name += "-" + status
 	}
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Disposition", contentDisposition("attachment", name+".pdf"))

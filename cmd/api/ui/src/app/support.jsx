@@ -10,9 +10,18 @@ const SUPPORT_RANGES = [
   {id:'90',   days:90},
 ];
 
-/* The window behind the selected chip. Shared by the list and the PDF download
-   so the report cannot cover a different period from the one on screen. */
-function supportRangeParams(range) {
+/* The handover statuses the report can be limited to. `pending` and `solved`
+   are the values stored on the handover; the page calls the latter "OK". */
+const SUPPORT_STATUSES = [
+  {id:'all'},
+  {id:'pending'},
+  {id:'solved'},
+];
+
+/* The window and status behind the selected chips. Shared by the list and the
+   PDF download so the report cannot cover different handovers from the ones on
+   screen. */
+function supportRangeParams(range, status) {
   const days = SUPPORT_RANGES.find(r=>r.id===range).days;
   const params = new URLSearchParams();
   if (days > 0) {
@@ -21,6 +30,7 @@ function supportRangeParams(range) {
     params.set('from', localISODate(from));
     params.set('to', localISODate(new Date()));
   }
+  if (status && status !== 'all') params.set('status', status);
   return params;
 }
 
@@ -74,6 +84,7 @@ function SupportPage({ token }) {
   const lang = React.useContext(LangCtx);
   const t = T[lang];
   const [range, setRange] = useState('all');
+  const [status, setStatus] = useState('all');
   // The printable report is fetched as a blob so the Authorization header can
   // go with it. One notice carries both the "downloaded" confirmation and any
   // error: a click on a button with no visible state leaves nobody wiser.
@@ -85,10 +96,10 @@ function SupportPage({ token }) {
      the limit is -- so the headline numbers keep describing the whole period
      while only a pageful of handovers is on screen. */
   const paged = usePagedList(limit => {
-    const params = supportRangeParams(range);
+    const params = supportRangeParams(range, status);
     params.set('limit', String(limit));
     return `/support-requests?${params}`;
-  }, token, {rowsKey:'requests', filterKey: range});
+  }, token, {rowsKey:'requests', filterKey: `${range}|${status}`});
 
   const data = paged.res;
   const loading = paged.loading && !data;
@@ -106,7 +117,7 @@ function SupportPage({ token }) {
     setDownloading(true);
     setNotice(null);
     try {
-      const params = supportRangeParams(range);
+      const params = supportRangeParams(range, status);
       const res = await fetch(`${API}/support-requests/report.pdf?${params}`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
@@ -122,8 +133,8 @@ function SupportPage({ token }) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      const from = params.get('from'), to = params.get('to');
-      a.download = `LIRA-Third-Party-Support${from ? `-${from}-to-${to}` : ''}.pdf`;
+      const from = params.get('from'), to = params.get('to'), st = params.get('status');
+      a.download = `LIRA-Third-Party-Support${from ? `-${from}-to-${to}` : ''}${st ? `-${st}` : ''}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -148,10 +159,23 @@ function SupportPage({ token }) {
             <div className="filter-chips" role="group" aria-label={t.supportRange}>
               {SUPPORT_RANGES.map(r=>(
                 <button type="button" key={r.id} className={`chip ${range===r.id?'active':''}`}
+                  aria-pressed={range===r.id}
                   onClick={()=>{setRange(r.id); setNotice(null);}}>
                   {t[`supportRange${r.id==='all'?'All':r.id}`]}
                 </button>
               ))}
+            </div>
+            <div style={{display:'flex',alignItems:'center',gap:6}}>
+              <span style={{fontSize:12,color:'var(--gray-500)'}}>{t.supportListColumnStatus}</span>
+              <div className="filter-chips" role="group" aria-label={t.supportListColumnStatus}>
+                {SUPPORT_STATUSES.map(s=>(
+                  <button type="button" key={s.id} className={`chip ${status===s.id?'active':''}`}
+                    aria-pressed={status===s.id}
+                    onClick={()=>{setStatus(s.id); setNotice(null);}}>
+                    {s.id==='all' ? t.supportStatusAll : s.id==='pending' ? t.supportPending : t.supportSolved}
+                  </button>
+                ))}
+              </div>
             </div>
             <button type="button" className="btn btn-primary" onClick={downloadReport}
               disabled={downloading} aria-busy={downloading}>
@@ -185,7 +209,7 @@ function SupportPage({ token }) {
         {loading ? (
           <div className="empty-state"><p>…</p></div>
         ) : rows.length === 0 ? (
-          <div className="empty-state">{Ic.clock}<p>{t.supportListEmpty}</p></div>
+          <div className="empty-state">{Ic.clock}<p>{range==='all' && status==='all' ? t.supportListEmpty : t.supportListNoMatch}</p></div>
         ) : (
           <table>
             <thead>

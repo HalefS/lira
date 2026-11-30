@@ -355,6 +355,9 @@ func TestSupportReportPDFRangeValidation(t *testing.T) {
 		{"/v1/support-requests/report.pdf?from=nope", http.StatusBadRequest, "YYYY-MM-DD"},
 		{"/v1/support-requests/report.pdf?to=2026-13-45", http.StatusBadRequest, "YYYY-MM-DD"},
 		{"/v1/support-requests/report.pdf?from=2026-11-17&to=2026-11-01", http.StatusBadRequest, "after"},
+		{"/v1/support-requests/report.pdf?status=open", http.StatusBadRequest, "status"},
+		// A valid status is accepted, so the missing browser is what stops it.
+		{"/v1/support-requests/report.pdf?status=pending", http.StatusNotImplemented, "chromium"},
 		// No bounds is the "All time" window, so validation must let it through;
 		// the missing browser is what stops it here.
 		{"/v1/support-requests/report.pdf", http.StatusNotImplemented, "chromium"},
@@ -385,6 +388,29 @@ func TestSupportReportPDFReportsMissingBrowser(t *testing.T) {
 	}
 	if !strings.Contains(w.Body.String(), "chromium") {
 		t.Errorf("body = %q, want it to explain that no browser was found", w.Body.String())
+	}
+}
+
+// The JSON list shares the PDF's status filter and refuses an unknown value
+// before the model runs, so a hand-edited URL is a validation error rather than
+// a 500. The list uses the shared validator, which answers 422.
+func TestSupportRequestListRejectsUnknownStatus(t *testing.T) {
+	app := &application{}
+
+	for _, endpoint := range []string{
+		"/v1/support-requests?status=nope",
+		"/v1/support-requests?from=2026-09-26&to=2026-09-26&status=open",
+	} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodGet, endpoint, nil)
+		app.listSupportRequestsHandler(w, r)
+
+		if w.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: status = %d, want %d", endpoint, w.Code, http.StatusUnprocessableEntity)
+		}
+		if !strings.Contains(w.Body.String(), "status") {
+			t.Errorf("%s: body = %q, want it to name the status parameter", endpoint, w.Body.String())
+		}
 	}
 }
 

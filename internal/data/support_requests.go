@@ -28,6 +28,20 @@ const (
 	SupportStatusSolved  = "solved"
 )
 
+// NormalizeSupportStatusFilter validates the optional handover-status filter
+// shared by the support page, its JSON endpoint and its printable report. An
+// empty value means "every status", so the default view needs no special case.
+// It reports ok=false for anything else, which callers turn into a 400 rather
+// than a query that would quietly match no rows.
+func NormalizeSupportStatusFilter(status string) (string, bool) {
+	switch status = strings.ToLower(strings.TrimSpace(status)); status {
+	case "", SupportStatusPending, SupportStatusSolved:
+		return status, true
+	default:
+		return "", false
+	}
+}
+
 const (
 	maxSupportRequestsPerIssue = 20
 	maxSupportNotesLength      = 500

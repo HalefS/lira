@@ -194,3 +194,31 @@ func TestValidateSupportRequestsLimit(t *testing.T) {
 		t.Fatalf("expected more than %d handovers to be rejected", maxSupportRequestsPerIssue)
 	}
 }
+
+// The status filter shared by the support list and its PDF accepts only the two
+// stored statuses, with an empty value meaning "all". It is deliberately
+// forgiving about case and surrounding spaces so a hand-edited URL is not a 400
+// over "Pending " while an unknown word still is.
+func TestNormalizeSupportStatusFilter(t *testing.T) {
+	tests := []struct {
+		in   string
+		want string
+		ok   bool
+	}{
+		{"", "", true},
+		{"pending", SupportStatusPending, true},
+		{"solved", SupportStatusSolved, true},
+		{" PENDING ", SupportStatusPending, true},
+		{"Solved", SupportStatusSolved, true},
+		{"open", "", false},
+		{"all", "", false},
+		{"resolved", "", false},
+		{"pending; DROP TABLE issues", "", false},
+	}
+	for _, tc := range tests {
+		got, ok := NormalizeSupportStatusFilter(tc.in)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("NormalizeSupportStatusFilter(%q) = (%q, %v), want (%q, %v)", tc.in, got, ok, tc.want, tc.ok)
+		}
+	}
+}
