@@ -697,7 +697,11 @@ const bumpIssues = () => setIssuesEpoch(n => n + 1);
   // drawer over it with no visible response.
   const go = id => { setPage(id); setDrawerOpen(false); };
 
-  const nav = [
+  // The rail is grouped the way the reference groups its navigation: the work
+  // the team does every day, the things it reads back, and the admin corner
+  // pinned to the bottom. The groups are separate arrays rather than a `section`
+  // field because the bottom group is rendered outside the scrolling menu.
+  const navWork = [
     {id:'dashboard', label:t.dashboard,  icon:Ic.grid },
     // The inbox is a personal read state over everything below it, not a third
     // queue of recurring issues, so it sits with the dashboard rather than
@@ -716,6 +720,9 @@ const bumpIssues = () => setIssuesEpoch(n => n + 1);
     // The rooms destination sits beside Maintenance because it is the same kind
     // of work: a survey of what is in a room and whether it works.
     {id:'roommap',    label:t.roomMapNav, icon:Ic.map },
+  ];
+
+  const navInsights = [
     {id:'analytics', label:t.analytics,  icon:Ic.trending},
     // The rota is public -- anyone can read it, which is why it sits above
     // the manager-only System and Settings entries rather than beside them.
@@ -724,16 +731,24 @@ const bumpIssues = () => setIssuesEpoch(n => n + 1);
     {id:'support',    label:t.supportPage,  icon:Ic.tool},
     {id:'team',      label:t.team,       icon:Ic.users},
     {id:'reports',   label:t.navReports, icon:Ic.report},
+  ];
+
+  // Pinned to the foot of the rail, Settings last, the way the reference ends
+  // its Admin group with Settings. Profile has no row: the avatar in the topbar
+  // is the route to it, and a hidden entry keeps the topbar title translated.
+  const navAdmin = [
     ...(me.role === 'manager' ? [{id:'system', label:t.systemStatus, icon:Ic.server}] : []),
-    ...(me.role === 'manager' ? [{id:'settings', label:t.settings, icon:Ic.gear}] : []),
     // A collapsible group rather than a destination: it only reveals its
     // children, so it never takes the .active class itself.
     {id:'misc', label:t.miscellaneous, icon:Ic.grid, group:true, children:[
       {id:'lcu',     label:t.lcuTesting,   icon:Ic.server},
       {id:'tvswaps', label:t.tvSwapsNav,   icon:Ic.tv},
     ]},
-    {id:'profile',   label:t.navProfile, icon:Ic.person},
+    {id:'profile',   label:t.navProfile, icon:Ic.person, hidden:true},
+    ...(me.role === 'manager' ? [{id:'settings', label:t.settings, icon:Ic.gear}] : []),
   ];
+
+  const nav = [...navWork, ...navInsights, ...navAdmin];
 
   // A group's children are not in the top-level list, so the topbar title has to
   // look inside them as well or it would fall back to "Lcu".
@@ -746,6 +761,54 @@ const bumpIssues = () => setIssuesEpoch(n => n + 1);
     return id.charAt(0).toUpperCase() + id.slice(1);
   };
 
+  // Alerts counts outstanding recurring issues; Maintenance counts devices due
+  // or overdue. Different questions, so each nav entry asks for its own rather
+  // than sharing one number. The inbox counts what this person has not read,
+  // which is the only one of the three that changes by looking at it.
+  const navBadge = id => id === 'inbox' ? notifUnread
+    : id === 'alerts' ? alertsPendingCount
+    : id === 'capture' ? outboxCount
+    : id === 'maintenance' ? maintenanceDueCount : 0;
+
+  const renderNavItem = n => {
+    if (n.group) {
+      return (
+        <div key={n.id}>
+          <button
+            className={`nav-item nav-group-toggle ${miscOpen?'open':''} ${n.children.some(c=>c.id===page)?'contains-active':''}`}
+            onClick={()=>setMiscOpen(o=>!o)}
+            aria-expanded={miscOpen}>
+            <span className="nav-group-chevron">{Ic.chevron}</span>
+            {n.icon}
+            <span>{n.label}</span>
+          </button>
+          {miscOpen && (
+            <div className="nav-group-children">
+              {n.children.map(c=>(
+                <button key={c.id} className={`nav-item nav-item-child ${page===c.id?'active':''}`} onClick={()=>go(c.id)}>
+                  {c.icon}
+                  <span>{c.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+    const badge = navBadge(n.id);
+    return (
+      <button key={n.id} className={`nav-item ${page===n.id?'active':''}`} onClick={()=>go(n.id)}>
+        {badge > 0 ? (
+          <span className="nav-icon-wrap">
+            {n.icon}
+            <span className="nav-badge">{badge > 99 ? '99+' : badge}</span>
+          </span>
+        ) : n.icon}
+        <span>{n.label}</span>
+      </button>
+    );
+  };
+
   return (
     <LangCtx.Provider value={lang}>
     <TypeColorCtx.Provider value={typeColorMap}>
@@ -756,59 +819,20 @@ const bumpIssues = () => setIssuesEpoch(n => n + 1);
             <div><div className="logo-text">LIRA</div><div className="logo-sub">{t.appSub}</div></div>
           </div>
           <div className="sidebar-section">
-            <div className="sidebar-section-label">{t.menu}</div>
-            {nav.map(n=> n.group ? (
-              <div key={n.id}>
-                <button
-                  className={`nav-item nav-group-toggle ${miscOpen?'open':''} ${n.children.some(c=>c.id===page)?'contains-active':''}`}
-                  onClick={()=>setMiscOpen(o=>!o)}
-                  aria-expanded={miscOpen}>
-                  <span className="nav-group-chevron">{Ic.chevron}</span>
-                  {n.icon}
-                  <span>{n.label}</span>
-                </button>
-                {miscOpen && (
-                  <div className="nav-group-children">
-                    {n.children.map(c=>(
-                      <button key={c.id} className={`nav-item nav-item-child ${page===c.id?'active':''}`} onClick={()=>go(c.id)}>
-                        {c.icon}
-                        <span>{c.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <button key={n.id} className={`nav-item ${page===n.id?'active':''}`} onClick={()=>go(n.id)}>
-                {(() => {
-                  // Alerts counts outstanding recurring issues; Maintenance counts
-                  // devices due or overdue. Different questions, so each nav entry
-                  // asks for its own rather than sharing one number. The inbox
-                  // counts what this person has not read, which is the only one of
-                  // the three that changes by looking at it.
-                  const badge = n.id === 'inbox' ? notifUnread
-                              : n.id === 'alerts' ? alertsPendingCount
-                              : n.id === 'capture' ? outboxCount
-                              : n.id === 'maintenance' ? maintenanceDueCount : 0;
-                  return badge > 0 ? (
-                    <span className="nav-icon-wrap">
-                      {n.icon}
-                      <span className="nav-badge">{badge > 99 ? '99+' : badge}</span>
-                    </span>
-                  ) : n.icon;
-                })()}
-                <span>{n.label}</span>
-              </button>
-            ))}
+            <div className="sidebar-nav-group">
+              <div className="sidebar-section-label">{t.menuWork}</div>
+              {navWork.map(renderNavItem)}
+            </div>
+            <div className="sidebar-nav-group">
+              <div className="sidebar-section-label">{t.menuInsights}</div>
+              {navInsights.map(renderNavItem)}
+            </div>
           </div>
-          <div className="sidebar-footer">
-            <button className="sidebar-user" onClick={()=>go('profile')}>
-              <Avatar name={shortName(me.name)} idx={me.avatar_idx} src={me.avatar_data}/>
-              <div>
-                <div className="sidebar-user-name">{shortName(me.name)}</div>
-                <div className="sidebar-user-role">{me.role==='manager' ? t.managerRole : t.techRole}</div>
-              </div>
-            </button>
+          <div className="sidebar-bottom">
+            <div className="sidebar-section-label">
+              {me.role==='manager' ? t.menuAdmin : t.menuAccount}
+            </div>
+            {navAdmin.filter(n=>!n.hidden).map(renderNavItem)}
             {/* Only when the browser has actually offered an install: HTTPS,
                 installability met, and not already installed. On iOS, on plain
                 HTTP, or in the installed app there is no row at all, rather
@@ -846,6 +870,13 @@ const bumpIssues = () => setIssuesEpoch(n => n + 1);
                 <button className="btn btn-ghost" onClick={()=>setModal('dept')}>{Ic.plus} {t.deptIssueBtn}</button>
                 <button className="btn btn-primary" onClick={()=>setModal('apt')}>{Ic.plus} {t.aptIssueBtn}</button>
               </>}
+              {/* The avatar is the way into Profile, the way the reference puts
+                  the signed-in person at the top-right of the window. */}
+              <button className={`topbar-avatar ${page==='profile'?'active':''}`}
+                onClick={()=>go('profile')} aria-label={t.navProfile} title={t.navProfile}>
+                <Avatar name={shortName(me.name)} idx={me.avatar_idx} src={me.avatar_data}
+                  style={{width:34,height:34,fontSize:13}}/>
+              </button>
             </div>
           </div>
 

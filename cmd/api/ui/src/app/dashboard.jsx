@@ -314,30 +314,42 @@ function Dashboard({ users, stats, consumableItems, onGoToPage, digest, notifUnr
           follow the theme with no override of its own. */}
       <div className="stats-grid">
         <div className="stat-card">
-          <div className="stat-label">{t.totalToday}</div>
+          <div className="stat-head">
+            <span className="stat-icon stat-icon-blue">{Ic.list}</span>
+            <div className="stat-label">{t.totalToday}</div>
+          </div>
           <div className="stat-value"><CountUp value={totalIssues}/></div>
           <div className="stat-sub"><span className="stat-dot" style={{background:'var(--blue)'}}></span>{t.aptsAndDepts}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">{t.resolved}</div>
+          <div className="stat-head">
+            <span className="stat-icon stat-icon-green">{Ic.check}</span>
+            <div className="stat-label">{t.resolved}</div>
+          </div>
           <div className="stat-value" style={{color:'var(--green)'}}><CountUp value={resolved}/></div>
           <div className="stat-sub"><span className="stat-dot" style={{background:'var(--green)'}}></span>{totalIssues ? Math.round(resolved/totalIssues*100) : 0}{t.resolutionRate}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">{t.avgTime}</div>
+          <div className="stat-head">
+            <span className="stat-icon stat-icon-amber">{Ic.clock}</span>
+            <div className="stat-label">{t.avgTime}</div>
+          </div>
           {/* The em dash case gets no unit: "—m" would read as a figure. */}
             <div className="stat-value">{avgNum === null ? avgText : <><CountUp value={avgNum} decimals={1}/><span style={{fontSize:14,fontWeight:400,color:'var(--gray-400)'}}>m</span></>}</div>
           <div className="stat-sub"><span className="stat-dot" style={{background:'var(--amber)'}}></span>{t.acrossAll}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">{t.todayOnShift}</div>
+          <div className="stat-head">
+            <span className="stat-icon stat-icon-teal">{Ic.users}</span>
+            <div className="stat-label">{t.todayOnShift}</div>
+          </div>
           {/* An EM DASH while the answer is unknown, never 0. "0 people working" is a
               meaningful and wrong answer; the em dash is the one thing on this row that
               is not a figure, which is the same reasoning avgTime gives above. */}
           <div className="stat-value">
             {onNow === null ? '—' : <CountUp value={onNow}/>}
           </div>
-          <div className="stat-sub">
+          {(onNext || onNow === 0) && <div className="stat-sub">
             <span className="stat-dot" style={{background: onNow ? 'var(--green)' : 'var(--teal-mid)'}}></span>
             {/* The old tile put EVERY active user's name into this box, which .stat-sub
                 has no clamp for -- about 1,800px of text in a 244px column, seven
@@ -353,7 +365,7 @@ function Dashboard({ users, stats, consumableItems, onGoToPage, digest, notifUnr
             {onNext
               ? t.todayNext.replace('{name}', shortName(onNext.name)).replace('{time}', onNext.time)
               : (onNow === 0 ? t.todayNoneWorking : '')}
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -363,8 +375,10 @@ function Dashboard({ users, stats, consumableItems, onGoToPage, digest, notifUnr
           The charts are the only surfaces for by_technician and by_type, so they stay
           rather than go; costing them a scroll is the price of putting the perishable
           content where people are looking. */}
-      <TodayBand t={t} lang={lang} rota={rota} onGoToPage={onGoToPage}/>
-      <AttentionBand t={t} items={consumableItems} onGoToPage={onGoToPage}/>
+      <div className="dash-split">
+        <TodayBand t={t} lang={lang} rota={rota} onGoToPage={onGoToPage}/>
+        <AttentionBand t={t} items={consumableItems} onGoToPage={onGoToPage}/>
+      </div>
 
       {/* What happened today, after what is true now. The bands above are
           perishable and answer "what needs somebody this minute"; this answers

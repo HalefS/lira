@@ -3,6 +3,13 @@ const T = {
   en: {
     appSub: 'Llana IT Reporting & Alerts',
     menu: 'Menu',
+    // The sidebar is split into labelled groups, the way the reference groups its
+    // navigation. "Account" is the third group for a technician, who has no admin
+    // destinations of their own.
+    menuWork: 'Work',
+    menuInsights: 'Insights',
+    menuAdmin: 'Admin',
+    menuAccount: 'Account',
     dashboard: 'Dashboard',
     aptIssues: 'Apt. Issues',
     deptIssues: 'Dept. Issues',
@@ -1249,6 +1256,10 @@ const T = {
   pt: {
     appSub: 'Sistema de Relatórios IT Llana',
     menu: 'Menu',
+    menuWork: 'Trabalho',
+    menuInsights: 'Análise',
+    menuAdmin: 'Admin',
+    menuAccount: 'Conta',
     dashboard: 'Painel',
     aptIssues: 'Avarias Apt.',
     deptIssues: 'Avarias Dept.',
