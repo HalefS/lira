@@ -493,6 +493,39 @@ func (m SupportRequestModel) SetForIssue(issueID int64, uses []SupportRequestRec
 	return tx.Commit()
 }
 
+// MarkSolvedForIssue closes the issue's still-open handovers at the moment the
+// issue itself was resolved.
+//
+// The issue is the record of truth: once it is Ok, a handover that was still
+// waiting on the company cannot honestly stay pending, or it would outlive the
+// job it belongs to and keep appearing on the support page. Only pending rows
+// are touched -- a handover already marked solved keeps the company's own
+// solution time, which is what the turnaround statistics measure.
+//
+// resolvedAt is the issue's own resolution moment. A handover's solution cannot
+// be dated before the problem was reported to the company (the table's
+// issue_support_requests_times constraint refuses it), so the value is clamped
+// to the handover's started_at in the rare case the two disagree; the duration
+// is then derived exactly as it is for a handover solved by hand.
+func (m SupportRequestModel) MarkSolvedForIssue(issueID int64, resolvedAt time.Time) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	_, err := m.DB.ExecContext(ctx, `
+		UPDATE issue_support_requests
+		SET status = $2,
+		    resolved_at = GREATEST($3, COALESCE(started_at, $3)),
+		    duration_minutes = FLOOR(EXTRACT(EPOCH FROM (
+		        GREATEST($3, COALESCE(started_at, $3)) - COALESCE(started_at, $3)
+		    )) / 60)::int,
+		    updated_at = NOW(),
+		    version = version + 1
+		WHERE issue_id = $1 AND status <> $2`,
+		issueID, SupportStatusSolved, resolvedAt,
+	)
+	return err
+}
+
 // loadIssueSupportRequests fills in SupportRequests on each of the given issues
 // with a single query. Every issue ends up with a non-nil slice, so the JSON is
 // always an array.
