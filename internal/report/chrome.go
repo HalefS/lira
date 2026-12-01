@@ -200,19 +200,21 @@ func (b *Browser) Render(ctx context.Context, html string) ([]byte, error) {
 // lastLine trims a browser's multi-line diagnostics down to something worth
 // putting in an error message.
 //
-// The measured reason the footer band is not offset vertically, recorded here
-// because it is invisible in the source and expensive to rediscover. Rendering
-// a short document through Chromium and counting pages gave:
+// Band geometry is owned by templates/base.css and measured, not guessed.
+// Two Chromium print behaviours are worth recording here because they are
+// invisible in the source and expensive to rediscover:
 //
-//	position: fixed; bottom: -16mm; left/right: -12mm   -> 2 pages
-//	position: fixed; bottom: 0;      left/right: 0        -> 1 page
-//	position: fixed; bottom: 0;      left/right: -12mm     -> 1 page
-//	position: fixed; bottom: -16mm; left/right: 0        -> 2 pages
-//	position: absolute; bottom: -16mm                     -> 2 pages
+//   - A negative vertical offset on a position:fixed element is mis-painted.
+//     With @page margin:26mm and .band-top{top:-26mm}, the blue band lands at
+//     the BOTTOM of the first page content box (not the top) and is missing
+//     from later pages. That was the overlap this report shipped with.
+//   - The same element extending below the content box grows the paginated
+//     area: bottom:-16mm printed a one-page report as two pages.
 //
-// So it is specifically the element extending *below* the content box that grows
-// the paginated area, not the full-bleed width and not position:fixed itself.
-// The header's upward offset (top: -26mm) causes no extra page.
+// The fix is @page{margin:0} plus fixed bands at top:0/bottom:0, with content
+// clearance reserved in the flow by .sheet padding and by repeating
+// page-space rows in each table header/footer group.
+//
 // pageCount reports how many pages a rendered PDF has, by counting its page
 // objects. It exists so a caller (and the tests) can assert that a short report
 // does not silently gain a blank extra page -- a failure mode that is invisible

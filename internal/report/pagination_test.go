@@ -111,38 +111,57 @@ func TestPageCount(t *testing.T) {
 	}
 }
 
-// The shared stylesheet owns the band geometry, so the footer must NOT be
-// offset below the content box. A footer at bottom: 0 sits exactly at the
-// content box edge and does not extend the paginated area. A footer pushed
-// below (bottom: -16mm) extends the paginated area and produces an extra
-// blank page. This test asserts the correct geometry.
-func TestFooterBandIsNotOffsetBelowTheContentBox(t *testing.T) {
+// The shared stylesheet owns the band geometry. Two properties are load
+// bearing and are asserted here because both are invisible in the rendered
+// bytes but obvious on paper:
+//
+//  1. @page margin is 0. Chromium anchors a fixed element to the page content
+//     box, so with a non-zero margin the bands cannot reach the paper edge
+//     without a negative offset -- and Chromium paints a negative-offset fixed
+//     element at the bottom of the first page instead of the top.
+//  2. The bands use positive edge offsets (top:0 / bottom:0). A negative
+//     vertical offset is the exact regression that put the blue band over the
+//     last table row on every page.
+func TestBandGeometryUsesPageEdges(t *testing.T) {
 	css := mustReadTemplate("templates/base.css")
-	if !strings.Contains(css, ".band-bottom") {
-		t.Fatal("base.css no longer styles the footer band")
+
+	if !strings.Contains(css, "margin: 0;") {
+		t.Error("base.css @page must use margin: 0 so the fixed bands reach the paper edge")
 	}
-	found := false
+	if !strings.Contains(css, ".band-top") || !strings.Contains(css, ".band-bottom") {
+		t.Fatal("base.css no longer styles both bands")
+	}
+
 	for _, line := range strings.Split(css, "\n") {
-		if !strings.Contains(line, "bottom:") {
+		trimmed := strings.TrimSpace(line)
+		if !strings.HasPrefix(trimmed, "top:") && !strings.HasPrefix(trimmed, "bottom:") {
 			continue
 		}
-		if !strings.Contains(line, "band") && !strings.Contains(strings.TrimSpace(line), "position:") {
-			continue
-		}
-		if strings.Contains(line, "bottom: 0") {
-			found = true
-			break
+		if strings.Contains(trimmed, "-") {
+			t.Errorf("band offset %q is negative; Chromium mis-paints negative fixed offsets in print", trimmed)
 		}
 	}
-	if !found {
-		t.Errorf("footer band must use bottom: 0 to avoid extra blank page; got %q",
-			func() string {
-				for _, line := range strings.Split(css, "\n") {
-					if strings.Contains(line, "bottom:") && strings.Contains(line, "band") {
-						return strings.TrimSpace(line)
-					}
-				}
-				return "not found"
-			}())
+
+	if !strings.Contains(css, "top: 0;") || !strings.Contains(css, "bottom: 0;") {
+		t.Error("bands must be anchored with top: 0 and bottom: 0")
+	}
+}
+
+// Continuation pages are kept clear of the bands by repeating spacer rows, not
+// by a page margin. Every long table must carry both of them or its rows run
+// under the header or footer on the page after the first.
+func TestLongTablesReserveBandSpaceOnEveryPage(t *testing.T) {
+	for _, name := range []string{
+		"templates/daily.html",
+		"templates/support.html",
+		"templates/consumables.html",
+	} {
+		html := mustReadTemplate(name)
+		if !strings.Contains(html, `class="page-space"`) {
+			t.Errorf("%s has no repeating top spacer row", name)
+		}
+		if !strings.Contains(html, `class="page-space-bottom"`) {
+			t.Errorf("%s has no repeating bottom spacer row", name)
+		}
 	}
 }

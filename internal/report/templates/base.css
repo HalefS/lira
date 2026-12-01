@@ -12,15 +12,20 @@
   Page geometry is declared with @page and the browser is invoked with
   --no-pdf-header-footer, so this document owns its own margins.
 
-  The margins are real, not zero-with-padding: a repeated <thead> is placed at
-  the top of the page content box, so with a zero margin it would land at y=0
-  underneath the fixed header band and be invisible. Declaring the inset here
-  puts both the first page and every continuation page in the same place.
+  THE PAGE MARGIN IS ZERO, ON PURPOSE. The header and footer bands must reach
+  the paper edge, and Chromium anchors a fixed element to the page content box,
+  not to the paper. With a non-zero @page margin the band can only be moved
+  into the margin with a negative offset, and Chromium mis-resolves negative
+  offsets on fixed elements: a band declared top:-26mm is painted at the
+  BOTTOM of the content box on the first page and disappears from later pages.
+  That is the overlap this stylesheet now avoids.
 
-  The two bands are position:fixed, which Chromium re-paints on every printed
-  page -- that is what gives every page a header and footer, not just the
-  first. Being page-anchored, they ignore the @page margins and still run
-  full-bleed.
+  With margin:0 the fixed bands sit exactly on the paper edges and repeat on
+  every page. Content clearance is therefore reserved in the flow instead:
+  .sheet pads the first page, and every table repeats a page-space row at the
+  top of its <thead> and a page-space-bottom row in its <tfoot>, so the same
+  clearance exists on every continuation page. Horizontal insets live on
+  .sheet, which is padded on every fragment.
 
   WARNING: do not put an apostrophe in a comment in this file. The CSS context
   lexer in html/template does not skip comments, so a single quote opens a
@@ -30,7 +35,7 @@
 */
 @page {
   size: A4;
-  margin: 26mm 12mm 16mm;
+  margin: 0;
 }
 
 :root {
@@ -91,28 +96,22 @@ body {
 /* ── Full-bleed bands, repeated on every page ─────────────────────────── */
 
 /*
-  The bands are page-anchored, but their offsets are relative to the *content
-  box*, which starts 26mm in because that is the @page margin. The negative
-  horizontal offsets pull each band out to the paper edge while the text inside
-  stays aligned to the same 12mm inset as the body; those must track the @page
-  margin above.
-
-  The footer is deliberately NOT offset vertically. A fixed element pushed
-  *below* the content box extends the document's paginated area, and Chromium
-  answers that with an extra, otherwise-blank page -- a one-page report came
-  out as two. Offsetting upward, as the header does, is harmless. This was
-  measured, not guessed: the alternatives are recorded in the note on
-  pageCount in internal/report/chrome.go.
+  Both bands are page-anchored with a positive edge offset. Do not replace
+  top:0 / bottom:0 with a negative offset to move them into a margin: with the
+  zero @page margin used here there is no margin to reach, and a negative
+  offset is the exact Chromium bug described above. The bands are 24mm and
+  12mm tall; the matching clearance is reserved by .sheet and by the repeating
+  table spacer rows, never by the band itself.
 */
 .band-top {
-  position: fixed; top: -26mm; left: -12mm; right: -12mm; height: 24mm;
+  position: fixed; top: 0; left: 0; right: 0; height: 24mm;
   background: var(--blue);
   display: flex; align-items: center;
   padding: 0 12mm;
   z-index: 2;
 }
 .band-bottom {
-  position: fixed; bottom: 0; left: -12mm; right: -12mm; height: 12mm;
+  position: fixed; bottom: 0; left: 0; right: 0; height: 12mm;
   background: var(--gray-50);
   border-top: 0.3mm solid var(--gray-200);
   display: flex; align-items: center; justify-content: space-between;
@@ -134,9 +133,12 @@ body {
 .band-top .right .date { font-size: 11pt; font-weight: 600; color: #fff; }
 .band-top .right .gen { font-size: 7.5pt; color: rgba(255,255,255,0.78); }
 
-/* The printable inset is the @page margin, so the sheet needs no padding of
-   its own -- adding any would double it up on the first page. */
-.sheet { padding: 0; }
+/* The horizontal inset repeats on every fragment, so the side padding is safe.
+   The top inset only applies to the first page; continuation pages are kept
+   clear by the repeating table spacer rows below. There is deliberately no
+   bottom padding: a table already ends with its page-space-bottom row, and a
+   second inset would push past the page edge and create a blank page. */
+.sheet { padding: 26mm 12mm 0; }
 
 /* ── Sections ─────────────────────────────────────────────────────────── */
 
@@ -158,12 +160,14 @@ body {
   font-size: 8pt; font-weight: 400; color: var(--gray-400);
 }
 
-/* ── Summary cards: flexbox wraps cleanly across pages ────────────────── */
+/* ── Summary cards: a fixed grid so rows line up across the page ──────── */
 
-.cards { display: flex; flex-wrap: wrap; gap: 3mm; }
-.cards > * { flex: 1 1 50mm; min-width: 50mm; max-width: 1fr; }
-.cards-3 > * { flex-basis: calc(33.333% - 2mm); }
-.cards-4 > * { flex-basis: calc(25% - 2.25mm); }
+/* Grid rather than flexbox: every card in a row is the same height and the
+   four columns are exactly equal, which is what makes the values, labels and
+   accent rules read as one block instead of four ragged boxes. */
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+.cards-3 { grid-template-columns: repeat(3, 1fr); }
+.cards-4 { grid-template-columns: repeat(4, 1fr); }
 
 .card {
   border: 0.25mm solid var(--gray-200);
@@ -227,16 +231,46 @@ table {
   table-layout: fixed;   /* honour the colgroup so columns never drift */
 }
 thead { display: table-header-group; }  /* repeat the header on every page */
+tfoot { display: table-footer-group; }  /* repeat the reserved bottom space */
 tr    { break-inside: avoid; }          /* never split a row across pages */
 
 th {
   background: var(--blue); color: #fff;
   font-size: 7pt; font-weight: 600;
   text-transform: uppercase; letter-spacing: 0.3pt;
-  text-align: left; padding: 1.8mm 2mm;
+  text-align: left; padding: 1.6mm 1.8mm;
 }
 th:first-child { border-top-left-radius: 1.2mm; }
 th:last-child  { border-top-right-radius: 1.2mm; }
+
+/* Repeating page clearance.
+   The header band is 24mm and the footer band is 12mm. These two rows are the
+   first and last rows of the repeated table groups, so a table that runs over
+   a page boundary starts and ends in the same place on every page. They are
+   transparent: the bands behind them are the visible header and footer. */
+tr.page-space td {
+  height: 26mm; padding: 0; border: 0; background: transparent;
+}
+tr.page-space-bottom td {
+  height: 16mm; padding: 0; border: 0; background: transparent;
+}
+
+/* A section title carried by the table header rather than a loose <h2>.
+   Because it is part of the repeated header group it can never be stranded at
+   the foot of a page, and a continuation page still says which table it is.
+   The count stays subordinate, exactly as it did beside the old heading. */
+tr.table-title th {
+  background: #fff; color: var(--gray-900);
+  font-size: 10.5pt; font-weight: 700;
+  text-transform: none; letter-spacing: 0;
+  text-align: left; padding: 0 0 1.6mm;
+  border-bottom: 0.4mm solid var(--gray-200);
+}
+tr.table-title th .count {
+  font-size: 8pt; font-weight: 400; color: var(--gray-400);
+}
+tr.table-title th:first-child { border-radius: 0; }
+tr.table-title th:last-child  { border-radius: 0; }
 
 /* A two-row header needs the second row to read as subordinate. Two identical blue
    bands give the eye no way to tell which row carries the meaning, so the second
@@ -249,19 +283,18 @@ thead tr.rownum th {
 }
 
 td {
-  font-size: 8pt; padding: 1.8mm 2mm;
+  font-size: 8pt; padding: 1.6mm 1.8mm;
   border-bottom: 0.25mm solid var(--gray-200);
   vertical-align: top;
-  overflow-wrap: break-word; word-break: break-word;
+  overflow-wrap: break-word;
   hyphens: auto;
 }
 
-/* Problem and resolution cells: truncate with ellipsis if too long,
-   but allow wrapping with hyphens first. Max width prevents horizontal overflow. */
+/* Problem and resolution cells wrap; they are never truncated. `anywhere`
+   is the last resort for an unbroken string typed into a free-text field, so
+   a long word can never push the column wider or spill into its neighbour. */
 .cell-problem, .cell-resolution {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   hyphens: auto;
 }
 tbody tr:nth-child(even) td { background: var(--gray-50); }
@@ -281,8 +314,12 @@ tbody tr.fp td:first-child { box-shadow: inset 0.8mm 0 0 var(--amber); }
   font-family: 'DM Mono', ui-monospace, Consolas, monospace;
   color: var(--gray-600); white-space: nowrap;
 }
-.cell-tech { display: flex; align-items: center; gap: 1.8mm; }
-.cell-tech span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The full technician name wraps onto as many lines as it needs. It used to
+   be forced onto one line with an ellipsis, which turned a real name into
+   "Maria Fernanda de Albuquerque..." on the printed record. */
+.cell-tech { display: flex; align-items: flex-start; gap: 1.8mm; }
+.cell-tech span { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+.cell-tech .avatar-circle { margin-top: 0.2mm; }
 .cell-muted { color: var(--gray-600); }
 .cell-num {
   font-family: 'DM Mono', ui-monospace, Consolas, monospace;
@@ -336,7 +373,7 @@ tbody tr.fp td:first-child { box-shadow: inset 0.8mm 0 0 var(--amber); }
 
 .daychart {
   display: grid; grid-template-columns: repeat(7, 1fr);
-  gap: 2.5mm; align-items: end; height: 34mm;
+  gap: 2.5mm; align-items: end; height: 46mm;
   break-inside: avoid;
 }
 /* A month squeezes 28-31 columns into the same page width. The template sets
@@ -352,7 +389,7 @@ tbody tr.fp td:first-child { box-shadow: inset 0.8mm 0 0 var(--amber); }
   background: var(--gray-100); border-radius: 1mm; overflow: hidden;
 }
 .daycol .fill { width: 100%; background: var(--blue); border-radius: 1mm; min-height: 0.4mm; }
-.daycol.empty .fill { background: var(--gray-300); }
+.daycol.zero .fill { background: var(--gray-300); }
 .daycol .day {
   font-size: 7pt; color: var(--gray-400); margin-top: 1.2mm; text-align: center;
 }

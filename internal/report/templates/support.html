@@ -90,20 +90,22 @@ tbody tr.pending td { background: var(--amber-lt); }
   </div>
 
   <div class="section">
-    <h2>Handovers <span class="count">({{.Total}})</span></h2>
     <table>
       <colgroup>
-        <col style="width:10%" /><col style="width:18%" /><col style="width:9%" />
-        <col style="width:10%" /><col style="width:11%" /><col style="width:11%" />
-        <col style="width:8%" /><col style="width:7%" /><col style="width:16%" />
+        <col style="width:9.5%" /><col style="width:16%" /><col style="width:9%" />
+        <col style="width:9.5%" /><col style="width:10.5%" /><col style="width:10.5%" />
+        <col style="width:12%" /><col style="width:8%" /><col style="width:15%" />
       </colgroup>
       <thead>
+        <tr class="page-space"><td colspan="9"></td></tr>
+        <tr class="table-title"><th colspan="9">Handovers <span class="count">({{.Total}})</span></th></tr>
         <tr>
           <th>Location</th><th>Issue</th><th>Company</th>
           <th>Reference</th><th>Reported</th><th>Solution</th>
           <th>Turnaround</th><th>Status</th><th>Notes</th>
         </tr>
       </thead>
+      <tfoot><tr class="page-space-bottom"><td colspan="9"></td></tr></tfoot>
       <tbody>
         {{range .Rows}}
         <tr{{if .Pending}} class="pending"{{end}}>

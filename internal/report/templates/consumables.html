@@ -77,7 +77,7 @@
     <h2>Usage by day</h2>
     <div class="daychart{{if $.CompactDays}} compact{{end}}" style="grid-template-columns: repeat({{.DayColumns}}, 1fr)">
       {{range .Days}}
-      <div class="daycol{{if .Empty}} empty{{end}}">
+      <div class="daycol{{if .Empty}} zero{{end}}">
         <div class="qty">{{.Quantity}}</div>
         <div class="track"><div class="fill" style="height:{{.Height}}%"></div></div>
         {{if $.CompactDays}}<div class="day">{{.DayNum}}</div>{{else}}<div class="day">{{.Label}}</div><div class="dow">{{.Weekday}}</div>{{end}}
@@ -148,7 +148,6 @@
 
   {{if .AptEntries}}
   <div class="section">
-    <h2>Apartment usage <span class="count">({{len .AptEntries}})</span></h2>
     <table>
       <colgroup>
         <col style="width:11%" /><col style="width:20%" /><col style="width:7%" />
@@ -156,11 +155,14 @@
         <col style="width:15%" />
       </colgroup>
       <thead>
+        <tr class="page-space"><td colspan="7"></td></tr>
+        <tr class="table-title"><th colspan="7">Apartment usage <span class="count">({{len .AptEntries}})</span></th></tr>
         <tr>
           <th>When</th><th>Item</th><th>Qty</th><th>Apt.</th>
           <th>Issue type</th><th>Issue</th><th>Technician</th>
         </tr>
       </thead>
+      <tfoot><tr class="page-space-bottom"><td colspan="7"></td></tr></tfoot>
       <tbody>
         {{range .AptEntries}}
         <tr>
@@ -190,7 +192,6 @@
 
   {{if .DeptEntries}}
   <div class="section">
-    <h2>Department usage <span class="count">({{len .DeptEntries}})</span></h2>
     <table>
       <colgroup>
         <col style="width:11%" /><col style="width:20%" /><col style="width:7%" />
@@ -198,11 +199,14 @@
         <col style="width:15%" />
       </colgroup>
       <thead>
+        <tr class="page-space"><td colspan="7"></td></tr>
+        <tr class="table-title"><th colspan="7">Department usage <span class="count">({{len .DeptEntries}})</span></th></tr>
         <tr>
           <th>When</th><th>Item</th><th>Qty</th><th>Dept.</th>
           <th>Issue type</th><th>Issue</th><th>Technician</th>
         </tr>
       </thead>
+      <tfoot><tr class="page-space-bottom"><td colspan="7"></td></tr></tfoot>
       <tbody>
         {{range .DeptEntries}}
         <tr>

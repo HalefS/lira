@@ -84,10 +84,10 @@ func TestIsHexColor(t *testing.T) {
 
 func TestInitials(t *testing.T) {
 	tests := []struct{ in, want string }{
-		{"Ana Gonçalves", "AG"},
+		{"Ana GonÃ§alves", "AG"},
 		{"Carla Menezes", "CM"},
 		{"Cher", "C"},
-		{"  Bruno   Sá  ", "BS"},
+		{"  Bruno   SÃ¡  ", "BS"},
 		{"Pedro Maria Silva Costa", "PM"},
 		{"", ""},
 	}
@@ -245,23 +245,23 @@ func sampleReport() *data.DailyReport {
 		ByMode:       map[string]int{"apt": 2, "dept": 1},
 		ByStatus:     map[string]int{"Ok": 2, "Pending": 1},
 		TypeColors:   map[string]string{"Door": "#1769AA", "TV": "#9D174D"},
-		ByTechnician: []data.TechStat{{UserID: 2, Name: "Ana Gonçalves", AvatarIdx: 0, Count: 2}},
+		ByTechnician: []data.TechStat{{UserID: 2, Name: "Ana GonÃ§alves", AvatarIdx: 0, Count: 2}},
 		AptIssues: []*data.Issue{
 			{
 				ID: 1, Location: "101", Type: "Door",
 				Problem: "Reader beeping", Resolution: "Replaced",
-				TimeMinutes: 20, Status: "Ok", LoggedByName: "Ana Gonçalves",
+				TimeMinutes: 20, Status: "Ok", LoggedByName: "Ana GonÃ§alves",
 			},
 			{
 				ID: 2, Location: "102", Type: "TV",
 				Problem: "No picture", Resolution: "",
-				TimeMinutes: 70, Status: "Pending", LoggedByName: "Ana Gonçalves",
+				TimeMinutes: 70, Status: "Pending", LoggedByName: "Ana GonÃ§alves",
 				FalsePositive: true,
 			},
 		},
 		DeptIssues: []*data.Issue{
 			{ID: 3, Location: "Reception", Type: "Door", Problem: "Bell stuck",
-				Resolution: "Cleared", TimeMinutes: 15, Status: "Ok", LoggedByName: "Ana Gonçalves"},
+				Resolution: "Cleared", TimeMinutes: 15, Status: "Ok", LoggedByName: "Ana GonÃ§alves"},
 		},
 	}
 }
@@ -343,5 +343,47 @@ func TestNewBrowserRejectsBadPath(t *testing.T) {
 	}
 	if _, err := NewBrowser("."); err == nil {
 		t.Error("NewBrowser should fail when the configured path is a directory")
+	}
+}
+
+// A quiet day in the per-day chart must never carry the `empty` class.
+//
+// `.empty` is the report-wide empty-state panel and it carries 12mm of padding.
+// A chart column that picks it up gets a min-content width of about 27mm, so
+// thirty columns ask Chromium for a document several times wider than A4; the
+// print pipeline then shrinks the whole page (and still clips the chart) and
+// every other page is silently scaled down with it. The chart uses `zero`
+// instead, and this is asserted so the class names cannot drift back together.
+func TestEmptyDaysDoNotReuseTheEmptyStateClass(t *testing.T) {
+	start := time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
+	r := &data.DailyReport{
+		FromDate:    "2026-11-01",
+		ToDate:      "2026-11-03",
+		GeneratedAt: time.Now(),
+		Summary:     data.ReportSummary{TotalIssues: 1, AptIssues: 1, Resolved: 1, ResolutionRate: 100},
+		AptIssues: []*data.Issue{{
+			ID: 1, Location: "101", Type: "Door", Problem: "Beeping",
+			Resolution: "Replaced", TimeMinutes: 5, Status: "Ok",
+			LoggedByName: "Ana GonÃ§alves", StartedAt: &start, CreatedAt: start,
+		}},
+	}
+
+	html, err := RenderDailyHTML(r)
+	if err != nil {
+		t.Fatalf("RenderDailyHTML: %v", err)
+	}
+	if !strings.Contains(html, `class="daycol zero"`) {
+		t.Error("an empty day should be marked daycol zero")
+	}
+	if strings.Contains(html, "daycol empty") {
+		t.Error("daycol must not reuse the empty-state class")
+	}
+
+	css := mustReadTemplate("templates/base.css")
+	if strings.Contains(css, ".daycol.empty") {
+		t.Error("base.css still styles .daycol.empty; it collides with the empty-state panel")
+	}
+	if !strings.Contains(css, ".daycol.zero") {
+		t.Error("base.css no longer styles the zero-day chart column")
 	}
 }

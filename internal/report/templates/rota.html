@@ -53,6 +53,10 @@
   margin: 10mm 10mm 8mm;
 }
 
+/* base.css insets .sheet for the banded reports. This document has no bands and
+   owns its own @page margins, so the wrapper and the grid both stay flush. */
+.sheet { padding: 0; }
+
 /* 297 - 20 = 277mm of content width, as: A 2mm gutter, B 55mm for the names,
    fourteen day columns at 13.2mm, Q 34mm for Observacao. */
 table.sheet { width: 100%; table-layout: fixed; border-collapse: collapse; }
