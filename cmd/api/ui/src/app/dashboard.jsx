@@ -384,10 +384,7 @@ function Dashboard({ users, stats, consumableItems, onGoToPage, digest, notifUnr
           perishable and answer "what needs somebody this minute"; this answers
           "what has the day done so far" and links into the inbox, which is
           where the outstanding items themselves live. */}
-      <NotificationDigest digest={digest} unreadCount={notifUnread} showLink
-        onOpenInbox={()=>onGoToPage('inbox')} onRetry={onRetryDigest} t={t}/>
-
-      <div className="bottom-grid">
+      <div className="dash-bottom">
         <div className="mini-card">
           <div className="mini-card-title">{t.workload}</div>
           {byTech.length===0 && <p style={{color:'var(--gray-400)',fontSize:13}}>{t.noUsers}</p>}
@@ -413,6 +410,13 @@ function Dashboard({ users, stats, consumableItems, onGoToPage, digest, notifUnr
             </div>
           ))}
         </div>
+
+        {/* The day's activity is the third card of this row rather than a
+            full-width band of its own: it is the same kind of glanceable
+            summary as the two breakdowns beside it, and a two-thirds-empty
+            band was what made the dashboard feel stretched. */}
+        <NotificationDigest digest={digest} unreadCount={notifUnread} showLink
+          onOpenInbox={()=>onGoToPage('inbox')} onRetry={onRetryDigest} t={t}/>
       </div>
     </div>
   );

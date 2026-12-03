@@ -37,7 +37,7 @@
 <style>
 /* @include: styles/fonts.css */
 </style>
-<script>try{if(localStorage.getItem('lira_theme')==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark'}}catch(e){}</script>
+<script>try{var t=localStorage.getItem('lira_theme');if(t&&JSON.parse(t)==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark'}}catch(e){}</script>
 <!-- React is served from this binary rather than a CDN, in its production
      build: the development builds are ~8x larger and carry warnings that are
      never seen in production. The version is in the filename so that upgrading
