@@ -253,15 +253,52 @@ function Toast({ msg, onDone }) {
   );
 }
 
+/* ── Language flags ──
+   Drawn rather than emoji. Windows has no country-flag glyphs, so the old
+   🇬🇧/🇵🇹 fallback rendered as the letters "GB" and "PT" -- the flag worked on a
+   phone and disappeared on the desktop browser. A small inline SVG renders the
+   same everywhere and needs no image request. */
+function FlagUS() {
+  const stripe = 12 / 13;
+  return (
+    <svg viewBox="0 0 20 12" aria-hidden="true" focusable="false">
+      <rect width="20" height="12" fill="#fff"/>
+      {[0,1,2,3,4,5,6].map(i => (
+        <rect key={i} y={i * 2 * stripe} width="20" height={stripe} fill="#B22234"/>
+      ))}
+      <rect width="8" height={7 * stripe} fill="#3C3B6E"/>
+      {[1.5,4,6.5].map(x => [1.15,3.05,4.95].map(y => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="0.32" fill="#fff"/>
+      )))}
+    </svg>
+  );
+}
+function FlagPT() {
+  return (
+    <svg viewBox="0 0 20 12" aria-hidden="true" focusable="false">
+      <rect width="8" height="12" fill="#046A38"/>
+      <rect x="8" width="12" height="12" fill="#DA291C"/>
+      <circle cx="8" cy="6" r="3" fill="#FFE900"/>
+      <circle cx="8" cy="6" r="1.7" fill="#fff" stroke="#DA291C" strokeWidth="0.5"/>
+      <circle cx="8" cy="6" r="0.8" fill="#DA291C"/>
+    </svg>
+  );
+}
+
 /* ── LangToggle ── */
+/* Flags only, with the language carried by the accessible name and the pressed
+   state rather than by an abbreviation. Two letters were redundant beside a
+   flag and cost the topbar 30px it needed at tablet widths. */
 function LangToggle({ lang, onChange }) {
   return (
-    <div className="lang-toggle" title="Language / Idioma">
-      <button className={`lang-btn ${lang==='en'?'active':''}`} onClick={()=>onChange('en')}>
-        <span className="lang-flag">🇬🇧</span> EN
+    <div className="lang-toggle" role="group" aria-label="Language / Idioma">
+      <button className={`lang-btn ${lang==='en'?'active':''}`} onClick={()=>onChange('en')}
+        aria-label="English" title="English" aria-pressed={lang==='en'}>
+        <span className="lang-flag"><FlagUS/></span>
       </button>
-      <button className={`lang-btn ${lang==='pt'?'active':''}`} onClick={()=>onChange('pt')}>
-        <span className="lang-flag">🇵🇹</span> PT
+      <button className={`lang-btn ${lang==='pt'?'active':''}`} onClick={()=>onChange('pt')}
+        aria-label="Português" title="Português" aria-pressed={lang==='pt'}>
+        <span className="lang-flag"><FlagPT/></span>
       </button>
     </div>
   );

@@ -125,12 +125,11 @@ html.dark {
 }
 
 /* ── theme switch ── */
-/* A track and a sliding knob. The knob holds the icon for the mode currently
-   on: the sun in light, the moon in dark. 54px wide, 28px tall: small enough
-   to sit beside the language toggle without competing with the issue buttons,
-   and the knob's 26px travel leaves both ends with an obvious position. */
+/* A track and a sliding knob, built to the same 36px height as the language
+   toggle beside it so the two controls share one baseline. The knob holds the
+   icon for the mode currently on: the sun in light, the moon in dark. */
 .theme-switch {
-  width: 54px; height: 28px; padding: 2px; flex-shrink: 0;
+  width: 56px; height: 36px; padding: 3px; flex-shrink: 0;
   border-radius: 999px; border: 1px solid var(--gray-200);
   background: var(--gray-100);
   display: flex; align-items: center; justify-content: flex-start;
@@ -141,14 +140,14 @@ html.dark {
 .theme-switch:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .theme-switch.is-dark { background: var(--gray-200); border-color: var(--gray-300); }
 .theme-switch-thumb {
-  width: 22px; height: 22px; border-radius: 50%;
+  width: 28px; height: 28px; border-radius: 50%;
   background: var(--surface); border: 1px solid var(--gray-200);
   display: flex; align-items: center; justify-content: center;
   box-shadow: var(--shadow-sm); flex-shrink: 0;
   transition: transform var(--t-out) var(--ease), border-color var(--t-out) var(--ease);
 }
-.theme-switch.is-dark .theme-switch-thumb { transform: translateX(26px); border-color: var(--gray-300); }
-.theme-switch svg { width: 13px; height: 13px; }
+.theme-switch.is-dark .theme-switch-thumb { transform: translateX(20px); border-color: var(--gray-300); }
+.theme-switch svg { width: 14px; height: 14px; }
 .theme-icon-sun  { color: var(--amber); }
 .theme-icon-moon { color: var(--blue); }
 /* The application owns the viewport. `overflow: hidden` on the body is not a
@@ -3365,7 +3364,14 @@ tbody tr.fp-row td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
 .lang-btn:first-child { border-right: 1px solid var(--gray-200); }
 .lang-btn.active { background: var(--blue-light); color: var(--blue); }
 .lang-btn:hover:not(.active) { background: var(--gray-100); color: var(--gray-900); }
-.lang-flag { font-size: 14px; line-height: 1; }
+/* The flag is a clipped 18x12 tile rather than a glyph, so it looks the same
+   on every OS. The hairline keeps a white stripe from disappearing into the
+   white control. */
+.lang-flag {
+  width: 18px; height: 12px; border-radius: 2.5px; overflow: hidden;
+  display: inline-flex; box-shadow: 0 0 0 1px rgba(16,24,40,0.12);
+}
+.lang-flag svg { width: 100%; height: 100%; display: block; }
 
 /* ── pw toggle ── */
 .pw-wrap { position: relative; }
@@ -3473,14 +3479,6 @@ textarea.form-control { resize: vertical; min-height: 88px; line-height: 1.5; }
   .topbar-heading h1 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar-heading p { display: none; }
   .topbar-right { grid-column: 2; gap: 4px; }
-  /* A phone has no room for the desktop switch's full travel, and the title
-     would lose its last letters to it. Smaller track, smaller knob, same
-     two resting positions. */
-  .theme-switch { width: 46px; height: 26px; }
-  .theme-switch-thumb { width: 20px; height: 20px; }
-  .theme-switch.is-dark .theme-switch-thumb { transform: translateX(20px); }
-  .theme-switch svg { width: 12px; height: 12px; }
-  .lang-btn { padding-left: 8px; padding-right: 8px; }
   /* The desktop way into the issue form is two wide buttons. On a phone the
      Capture page is, so they step aside rather than wrapping the topbar. */
   .topbar-center { display: none; }
