@@ -124,18 +124,31 @@ html.dark {
   --shadow-lg:   0 2px 6px rgba(0,0,0,0.32), 0 20px 56px rgba(0,0,0,0.48);
 }
 
-/* ── theme toggle ── */
-.theme-btn {
-  width: 36px; height: 36px; border-radius: 50%;
-  border: 1px solid var(--gray-200); background: var(--surface);
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; transition: background var(--t-out) var(--ease), border-color var(--t-out) var(--ease), transform var(--t-press) var(--ease);
-  flex-shrink: 0; position: relative; overflow: hidden;
+/* ── theme switch ── */
+/* A track and a sliding knob. The knob holds the icon for the mode currently
+   on: the sun in light, the moon in dark. 54px wide, 28px tall: small enough
+   to sit beside the language toggle without competing with the issue buttons,
+   and the knob's 26px travel leaves both ends with an obvious position. */
+.theme-switch {
+  width: 54px; height: 28px; padding: 2px; flex-shrink: 0;
+  border-radius: 999px; border: 1px solid var(--gray-200);
+  background: var(--gray-100);
+  display: flex; align-items: center; justify-content: flex-start;
+  cursor: pointer;
+  transition: background var(--t-out) var(--ease), border-color var(--t-out) var(--ease);
 }
-html.dark .theme-btn { background: var(--gray-50); border-color: var(--gray-300); }
-.theme-btn:hover { background: var(--gray-100); border-color: var(--gray-300); }
-html.dark .theme-btn:hover { background: var(--gray-200); }
-.theme-btn svg { width: 16px; height: 16px; transition: transform 0.3s, opacity 0.2s; }
+.theme-switch:hover { border-color: var(--gray-300); }
+.theme-switch:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.theme-switch.is-dark { background: var(--gray-200); border-color: var(--gray-300); }
+.theme-switch-thumb {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--gray-200);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-sm); flex-shrink: 0;
+  transition: transform var(--t-out) var(--ease), border-color var(--t-out) var(--ease);
+}
+.theme-switch.is-dark .theme-switch-thumb { transform: translateX(26px); border-color: var(--gray-300); }
+.theme-switch svg { width: 13px; height: 13px; }
 .theme-icon-sun  { color: var(--amber); }
 .theme-icon-moon { color: var(--blue); }
 /* The application owns the viewport. `overflow: hidden` on the body is not a
@@ -251,19 +264,20 @@ p, li { text-wrap: pretty; }
 .demo-sep { color: var(--gray-300); margin: 0 6px; }
 
 /* ── App layout ──
-   The shell is one inset window on the canvas: a rounded, bordered surface
-   floating a short way inside the viewport, the way the reference reads. Inside
-   it the rail is a shade of gray and the working area is the raised surface, so
-   cards only need a hairline to separate from it. */
+   Two inset panels rather than one window: the rail and the workspace each
+   carry their own rounded border and shadow, and a 10px gap of canvas shows
+   between them. The reference separates its navigation from the working area
+   this way, and it also means the two surfaces can be different colours -- a
+   white rail, a tinted workspace -- without a rule drawn between them. */
 .app {
-  display: flex; height: calc(100vh - 28px); height: calc(100dvh - 28px);
-  margin: 14px; overflow: hidden;
-  background: var(--surface); border: 1px solid var(--gray-200);
-  border-radius: var(--radius-xl); box-shadow: var(--shadow-md);
+  display: flex; gap: 10px;
+  height: calc(100vh - 28px); height: calc(100dvh - 28px);
+  margin: 14px;
 }
 .sidebar {
-  width: 248px; min-width: 248px; min-height: 0; background: var(--gray-100);
-  border-right: 1px solid var(--gray-200);
+  width: 248px; min-width: 248px; min-height: 0; background: var(--surface);
+  border: 1px solid var(--gray-200); border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
   display: flex; flex-direction: column; overflow: hidden;
 }
 /* The workspace is the neutral canvas, not another white sheet: white is
@@ -274,11 +288,30 @@ p, li { text-wrap: pretty; }
 .main {
   flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
   overflow: hidden; background: var(--gray-100);
+  border: 1px solid var(--gray-200); border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
 }
+/* The public rota has no rail, so it stays one panel rather than becoming a
+   gap with nothing on its left. Its header goes back to a simple two-ended
+   row; the three-column grid exists for the signed-in shell. */
+.app-public {
+  flex-direction: column;
+  background: var(--surface); border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl); box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.app-public .topbar {
+  display: flex; justify-content: space-between; background: var(--surface);
+}
+.app-public .content { background: var(--surface); }
+
+/* Three columns, not a pushed pair: the issue buttons keep the exact centre of
+   the bar whatever the title or the profile controls measure. The outer
+   columns are equal fractions, so the middle stays centred. */
 .topbar {
   background: var(--gray-100); padding: 18px 28px 6px;
-  display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 8px 16px; flex-shrink: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 8px 16px; flex-shrink: 0;
 }
 /* The page's only vertical scroller. overflow-x is hidden rather than auto:
    wide content (the register tables) scrolls inside its own .table-scroll, so a
@@ -363,13 +396,13 @@ p, li { text-wrap: pretty; }
   border: none; background: none; width: 100%; text-align: left; user-select: none;
   transition: background var(--t-out) var(--ease), color var(--t-out) var(--ease);
 }
-.nav-item:hover { background: color-mix(in srgb, var(--surface) 72%, transparent); color: var(--gray-900); }
-/* The current destination is a raised pill on the canvas, not a tinted block.
-   It is the one place in the rail that lifts off the ground, which is enough
-   to say "you are here" without drawing a line anywhere. */
+.nav-item:hover { background: var(--gray-100); color: var(--gray-900); }
+/* The current destination is a pale-accent row on the white rail. It used to
+   be a raised white pill, which only worked while the rail itself was gray;
+   on white it would have been invisible, so the established "you are here"
+   tint does the work instead. */
 .nav-item.active {
-  background: var(--surface); color: var(--blue); font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--gray-200), var(--shadow-sm);
+  background: var(--blue-light); color: var(--blue); font-weight: 600;
 }
 
 /* ── Collapsible nav group ────────────────────────────────────────────── */
@@ -402,9 +435,10 @@ p, li { text-wrap: pretty; }
 /* The admin corner is pinned to the foot of the rail: the menu above it scrolls,
    this block does not. Settings is its last destination, the way the reference
    ends its Admin group. */
+/* No rule above the Admin group: the gap alone separates it from the menu,
+   the way the reference lets the groups breathe without drawn dividers. */
 .sidebar-bottom {
   margin-top: auto; padding: 12px 10px 14px;
-  border-top: 1px solid var(--gray-200);
   flex-shrink: 0;
 }
 .sidebar-bottom .sidebar-section-label { margin-bottom: 4px; }
@@ -456,27 +490,43 @@ img.avatar-circle { object-fit: cover; background: var(--gray-100); }
 /* The page title is editorial, not a toolbar caption: one large line with the
    date as a quiet second line, and the actions sitting to its right. Nothing
    under it is ruled off; the cards below are the only edges on the page. */
-.topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.topbar-left { grid-column: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .topbar-heading { min-width: 0; }
 .topbar-left h1 { font-size: clamp(22px, 1.6vw, 26px); font-weight: 600; line-height: 1.1; letter-spacing: -0.032em; }
 .topbar-left p {
   font-size: 12.5px; color: var(--gray-400); margin-top: 3px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* The actions keep their label on one line. When the window is too narrow for
-   the title and the actions on one row, the actions wrap below (still flush
-   right) rather than squeezing "Dept. issue" onto two lines and the date onto
-   three. */
-.topbar-right {
-  display: flex; align-items: center; gap: 8px; min-width: 0;
-  margin-left: auto; flex-wrap: wrap; justify-content: flex-end;
+.topbar-center {
+  grid-column: 2; display: flex; align-items: center; justify-content: center;
+  gap: 8px; min-width: 0;
 }
-.topbar-right .btn { flex-shrink: 0; white-space: nowrap; }
+.topbar-center .btn { flex-shrink: 0; white-space: nowrap; }
+/* The profile controls keep their own edge on the right. The switch sits
+   immediately before the avatar, as asked, with the language toggle first. */
+.topbar-right {
+  grid-column: 3; display: flex; align-items: center; gap: 8px; min-width: 0;
+  justify-content: flex-end; flex-wrap: wrap;
+}
 /* On a landscape tablet the rail already takes a quarter of the window; the
    date is the first thing to go, exactly as it does on a phone, so the title
    and both issue buttons keep their full labels on one row. */
 @media (min-width: 861px) and (max-width: 1000px) {
   .topbar-heading p { display: none; }
+}
+/* Below ~1060px the centred pair is wider than the room left after the title
+   and the profile controls, and the profile group would wrap against itself.
+   The bar becomes two deliberate rows -- title and controls above, issue
+   buttons centred beneath -- rather than crushing any of them. */
+@media (min-width: 861px) and (max-width: 1060px) {
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "left right" "center center";
+    row-gap: 6px;
+  }
+  .topbar-left  { grid-area: left; }
+  .topbar-center { grid-area: center; }
+  .topbar-right { grid-area: right; }
 }
 /* The signed-in person at the top-right, the way the reference places the
    profile picture. The ring is the button's own edge, not a second avatar. */
@@ -3391,35 +3441,49 @@ textarea.form-control { resize: vertical; min-height: 88px; line-height: 1.5; }
 @media (max-width: 860px) {
   /* The inset frame is a desktop composition; on a phone the app uses the
      whole screen. */
-  .app { height: 100vh; height: 100dvh; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .app { height: 100vh; height: 100dvh; margin: 0; gap: 0; }
+  /* The drawer and the page are full-bleed on a phone: the gap and the rounded
+     corners are a desktop composition. */
   .sidebar {
     position: fixed; top: 0; bottom: 0; left: 0; z-index: 60;
     transform: translateX(-100%); transition: transform 0.18s ease;
+    border: 0; border-radius: 0;
     box-shadow: 0 0 40px rgba(10,20,30,0.18);
   }
+  .main, .app-public { border: 0; border-radius: 0; box-shadow: none; }
   .sidebar.open { transform: none; }
   /* The drawer is a thumb target, and it has the whole screen to scroll in, so
      it keeps full-size rows instead of the desktop's compact ones. */
   .sidebar .nav-item { min-height: 42px; padding: 9px 10px; }
-  /* The menu above scrolls, so the pinned Admin corner needs an edge of its
-     own on a phone; otherwise the half-visible row above reads as a bug. */
-  .sidebar-bottom { border-top: 1px solid var(--gray-200); }
   .logout-btn, .sidebar-install { padding: 8px 10px; }
   .sidebar-scrim {
     display: block; position: fixed; inset: 0; z-index: 55;
     background: rgba(10,20,30,0.38);
   }
   .menu-btn { display: inline-flex; }
-  .topbar { padding: 14px 16px 4px; gap: 10px; }
+  /* Two tracks on a phone: the title takes what is left, the profile
+     controls keep their own width. The centred column is gone with the issue
+     buttons. */
+  .topbar {
+    padding: 14px 12px 4px; gap: 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
   .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .topbar-heading { min-width: 0; }
   .topbar-heading h1 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar-heading p { display: none; }
-  .topbar-right { gap: 6px; }
+  .topbar-right { grid-column: 2; gap: 4px; }
+  /* A phone has no room for the desktop switch's full travel, and the title
+     would lose its last letters to it. Smaller track, smaller knob, same
+     two resting positions. */
+  .theme-switch { width: 46px; height: 26px; }
+  .theme-switch-thumb { width: 20px; height: 20px; }
+  .theme-switch.is-dark .theme-switch-thumb { transform: translateX(20px); }
+  .theme-switch svg { width: 12px; height: 12px; }
+  .lang-btn { padding-left: 8px; padding-right: 8px; }
   /* The desktop way into the issue form is two wide buttons. On a phone the
      Capture page is, so they step aside rather than wrapping the topbar. */
-  .topbar-right .btn-primary,
-  .topbar-right .btn-ghost { display: none; }
+  .topbar-center { display: none; }
   .content { padding: 12px 16px 84px; }
   .page-banner { margin: 10px 16px 0; }
   .capture-wrap { grid-template-columns: 1fr; gap: 14px; }
@@ -3438,12 +3502,15 @@ textarea.form-control { resize: vertical; min-height: 88px; line-height: 1.5; }
 }
 
 /* ── dark mode surface overrides ── */
-/* The same window in dark: the working area is --surface, the rail one step
-   down at --gray-100, and the canvas shows around the frame. */
-html.dark .app,
+/* Two panels in dark, the same way round as in light: the rail is the raised
+   surface and the workspace is the darker canvas its cards lift off. The body
+   canvas shows through the 10px gap between them. */
 html.dark .main,
-html.dark .topbar { background: var(--surface) !important; }
-html.dark .sidebar { background: var(--gray-100) !important; }
+html.dark .topbar { background: var(--gray-100) !important; }
+html.dark .sidebar,
+html.dark .app-public,
+html.dark .app-public .topbar,
+html.dark .app-public .content { background: var(--surface) !important; }
 html.dark .stat-card,
 html.dark .table-card,
 html.dark .mini-card,

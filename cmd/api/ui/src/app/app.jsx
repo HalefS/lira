@@ -671,7 +671,7 @@ const bumpIssues = () => setIssuesEpoch(n => n + 1);
        is, and how to sign in if they intend to change anything. */
     if (!session) return (
       <LangCtx.Provider value={lang}>
-        <div className="app">
+        <div className="app app-public">
           <div className="topbar">
             <div className="topbar-title">{t.rotaTitle}</div>
             <div className="topbar-actions">
@@ -863,13 +863,18 @@ const bumpIssues = () => setIssuesEpoch(n => n + 1);
                 <p>{today(lang)}</p>
               </div>
             </div>
-            <div className="topbar-right">
-              <ThemeToggle theme={theme} onChange={setTheme}/>
-              <LangToggle lang={lang} onChange={setLang}/>
+            {/* The two ways into the issue form sit in the middle of the bar,
+                where the reference centres its primary action, rather than
+                being crowded against the profile controls. */}
+            <div className="topbar-center">
               {page !== 'profile' && page !== 'reports' && page !== 'admin' && page !== 'lcu' && <>
                 <button className="btn btn-ghost" onClick={()=>setModal('dept')}>{Ic.plus} {t.deptIssueBtn}</button>
                 <button className="btn btn-primary" onClick={()=>setModal('apt')}>{Ic.plus} {t.aptIssueBtn}</button>
               </>}
+            </div>
+            <div className="topbar-right">
+              <LangToggle lang={lang} onChange={setLang}/>
+              <ThemeToggle theme={theme} onChange={setTheme}/>
               {/* The avatar is the way into Profile, the way the reference puts
                   the signed-in person at the top-right of the window. */}
               <button className={`topbar-avatar ${page==='profile'?'active':''}`}

@@ -268,24 +268,34 @@ function LangToggle({ lang, onChange }) {
 }
 
 /* ── ThemeToggle ── */
+/* A switch, not a button that cycles: the knob's position and the icon inside
+   it both say which mode is on, so the control does not need a label to be
+   read. role="switch" gives screen readers the on/off state, which a plain
+   button with a changing icon never conveyed. */
 function ThemeToggle({ theme, onChange }) {
   const isDark = theme === 'dark';
+  const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
   return (
     <button
-      className="theme-btn"
+      className={`theme-switch ${isDark ? 'is-dark' : ''}`}
+      role="switch"
+      aria-checked={isDark}
+      aria-label={label}
       onClick={() => onChange(isDark ? 'light' : 'dark')}
-      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={label}
     >
-      {isDark ? (
-        <svg className="theme-icon-sun" viewBox="0 0 20 20" fill="currentColor">
-          <circle cx="10" cy="10" r="4"/>
-          <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none"/>
-        </svg>
-      ) : (
-        <svg className="theme-icon-moon" viewBox="0 0 20 20" fill="currentColor">
-          <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
-        </svg>
-      )}
+      <span className="theme-switch-thumb" aria-hidden="true">
+        {isDark ? (
+          <svg className="theme-icon-moon" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
+          </svg>
+        ) : (
+          <svg className="theme-icon-sun" viewBox="0 0 20 20" fill="currentColor">
+            <circle cx="10" cy="10" r="4"/>
+            <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none"/>
+          </svg>
+        )}
+      </span>
     </button>
   );
 }
