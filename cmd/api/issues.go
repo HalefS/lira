@@ -378,13 +378,6 @@ func (app *application) createIssueHandler(w http.ResponseWriter, r *http.Reques
 				return
 			}
 		}
-
-		// A new issue can be logged as Ok with a handover that is still marked
-		// pending; the same rule as an edit applies, so the two paths cannot
-		// disagree about what an Ok issue with a handover looks like.
-		if !app.resolveIssueHandovers(w, r, issue) {
-			return
-		}
 	}
 
 	// return issue with user info populated
@@ -718,14 +711,6 @@ func (app *application) updateIssueHandler(w http.ResponseWriter, r *http.Reques
 		if err := app.setIssueSupportRequests(w, r, issue.ID, supportRequests, currentUser.ID); err != nil {
 			return
 		}
-	}
-
-	// Handovers follow the issue: marking an issue Ok while a handover is still
-	// pending closes the handover at the same moment. Doing it after the form's
-	// own handover list is saved means a pending entry sent by the client is
-	// caught too, not just a row that was already on the issue.
-	if !app.resolveIssueHandovers(w, r, issue) {
-		return
 	}
 
 	// Return with user info

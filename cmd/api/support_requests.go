@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/HalefS/lira/internal/data"
 	"github.com/HalefS/lira/internal/validator"
@@ -107,43 +106,6 @@ func (app *application) setIssueSupportRequests(w http.ResponseWriter, r *http.R
 		app.serverErrorResponse(w, r, err)
 	}
 	return err
-}
-
-// resolveIssueHandovers closes an issue's still-open third-party handovers when
-// the issue itself is saved as Ok, dating them at the issue's own resolution
-// moment. The issue form is not expected to do this: the rule has to hold for a
-// status changed from the API, the offline outbox or any future client too, and
-// the issue has already been saved by the time this runs.
-//
-// An issue saved as Ok without an end time has no resolution moment to copy, so
-// the handover is closed at the time of the save instead of being left pending.
-// The bool reports whether the caller may continue; a database failure has
-// already been written to w.
-func (app *application) resolveIssueHandovers(w http.ResponseWriter, r *http.Request, issue *data.Issue) bool {
-	resolvedAt, ok := handoverResolutionMoment(issue, time.Now())
-	if !ok {
-		return true
-	}
-
-	if err := app.models.SupportRequests.MarkSolvedForIssue(issue.ID, resolvedAt); err != nil {
-		app.serverErrorResponse(w, r, err)
-		return false
-	}
-	return true
-}
-
-// handoverResolutionMoment reports the moment an issue's open handovers should
-// be closed at, and whether there is anything to close. A Pending issue leaves
-// its handovers alone; an Ok issue dates them at its own resolution, falling
-// back to the save itself when the issue was never given an end time.
-func handoverResolutionMoment(issue *data.Issue, now time.Time) (time.Time, bool) {
-	if issue.Status != "Ok" {
-		return time.Time{}, false
-	}
-	if issue.ResolvedAt != nil {
-		return *issue.ResolvedAt, true
-	}
-	return now, true
 }
 
 // listSupportRequestsHandler powers the third-party support page: every
