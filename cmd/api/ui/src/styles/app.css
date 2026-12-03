@@ -15,16 +15,16 @@
      --gray-700 is the dark ink used ON pale fills; it deliberately stays dark in
      both themes, because those fills (blue, tint washes) do not invert. */
   --gray-50:     #FFFFFF;
-  --gray-100:    #F4F6F9;
-  --gray-200:    #E5E9F0;
-  --gray-300:    #CDD4DE;
+  --gray-100:    #F3F5F9;
+  --gray-200:    #E4E8EF;
+  --gray-300:    #CFD6E0;
   --gray-400:    #606B7B;
   --gray-500:    #667085;
   --gray-600:    #414B5C;
   --gray-700:    #111827;
-  --gray-900:    #111827;
+  --gray-900:    #101828;
   --surface:     #FFFFFF;
-  --canvas:      #F4F6F9;
+  --canvas:      #EDF0F5;
 
   /* One accent. White on --blue is 5.8:1; --blue on --blue-light is 6.9:1. */
   --blue:        #2F5BD9;
@@ -61,16 +61,18 @@
   --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px; --s-5: 24px;
   --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 128px;
 
-  /* One radius family: soft squares, not pills. */
+  /* One radius family: soft squares, not pills. Cards stay at 16 so a dashboard
+     of many panels reads as one system rather than a pile of bubbles. */
   --radius-sm:   8px;
   --radius-md:   10px;
-  --radius-lg:   14px;
-  --radius-xl:   18px;
+  --radius-lg:   12px;
+  --radius-xl:   16px;
 
-  /* Layered shadows: a hairline of contact, then a soft halo. */
-  --shadow-sm:   0 1px 2px rgba(17,24,39,0.05);
-  --shadow-md:   0 1px 2px rgba(17,24,39,0.04), 0 8px 24px rgba(17,24,39,0.06);
-  --shadow-lg:   0 2px 4px rgba(17,24,39,0.05), 0 18px 48px rgba(17,24,39,0.12);
+  /* Layered shadows: a hairline of contact, then a soft halo. The border carries
+     most of the separation; the shadow only lifts a card off the canvas. */
+  --shadow-sm:   0 1px 2px rgba(16,24,40,0.05);
+  --shadow-md:   0 1px 2px rgba(16,24,40,0.04), 0 6px 16px rgba(16,24,40,0.05);
+  --shadow-lg:   0 2px 4px rgba(16,24,40,0.05), 0 16px 40px rgba(16,24,40,0.10);
 
   /* Motion: enter slower than exit, press faster than both. */
   --ease:        cubic-bezier(.2,.8,.2,1);
@@ -93,7 +95,7 @@ html.dark {
   --gray-700:    #111827;
   --gray-900:    #EDF1F7;
   --surface:     #191F29;
-  --canvas:      #111720;
+  --canvas:      #0C1118;
 
   /* The accent inverts to a light blue: 8.3:1 against the dark ink used on
      filled buttons and 6.8:1 on --blue-light, the "you are here" tint. */
@@ -122,21 +124,39 @@ html.dark {
   --shadow-lg:   0 2px 6px rgba(0,0,0,0.32), 0 20px 56px rgba(0,0,0,0.48);
 }
 
-/* ── theme toggle ── */
-.theme-btn {
-  width: 38px; height: 38px; border-radius: 50%;
-  border: 1px solid var(--gray-200); background: var(--surface);
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; transition: background var(--t-out) var(--ease), border-color var(--t-out) var(--ease), transform var(--t-press) var(--ease);
-  flex-shrink: 0; position: relative; overflow: hidden;
+/* ── theme switch ── */
+/* A track and a sliding knob, built to the same 36px height as the language
+   toggle beside it so the two controls share one baseline. The knob holds the
+   icon for the mode currently on: the sun in light, the moon in dark. */
+.theme-switch {
+  width: 56px; height: 36px; padding: 3px; flex-shrink: 0;
+  border-radius: 999px; border: 1px solid var(--gray-200);
+  background: var(--gray-100);
+  display: flex; align-items: center; justify-content: flex-start;
+  cursor: pointer;
+  transition: background var(--t-out) var(--ease), border-color var(--t-out) var(--ease);
 }
-html.dark .theme-btn { background: var(--gray-50); border-color: var(--gray-300); }
-.theme-btn:hover { background: var(--gray-100); border-color: var(--gray-300); }
-html.dark .theme-btn:hover { background: var(--gray-200); }
-.theme-btn svg { width: 16px; height: 16px; transition: transform 0.3s, opacity 0.2s; }
+.theme-switch:hover { border-color: var(--gray-300); }
+.theme-switch:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.theme-switch.is-dark { background: var(--gray-200); border-color: var(--gray-300); }
+.theme-switch-thumb {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--gray-200);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-sm); flex-shrink: 0;
+  transition: transform var(--t-out) var(--ease), border-color var(--t-out) var(--ease);
+}
+.theme-switch.is-dark .theme-switch-thumb { transform: translateX(20px); border-color: var(--gray-300); }
+.theme-switch svg { width: 14px; height: 14px; }
 .theme-icon-sun  { color: var(--amber); }
 .theme-icon-moon { color: var(--blue); }
-html, body, #root { height: 100%; }
+/* The application owns the viewport. `overflow: hidden` on the body is not a
+   cosmetic scrollbar fix: it establishes a block formatting context, which stops
+   the inset shell's 14px top margin from collapsing out through <body> and adding
+   a phantom 14px to the document. That collapse was the page-level scrollbar
+   sitting outside the app's own content scroller. Every page then scrolls inside
+   .content, and only when its content genuinely exceeds the window. */
+html, body { height: 100%; overflow: hidden; }
 body {
   font-family: 'DM Sans', sans-serif; background: var(--canvas); color: var(--gray-900);
   font-size: 15px; line-height: 1.55; letter-spacing: -0.006em;
@@ -171,7 +191,10 @@ p, li { text-wrap: pretty; }
 }
 
 /* ── Auth ── */
-.auth-screen { min-height: 100vh; display: flex; }
+/* The app owns the viewport, so the sign-in screen is its own scroll container:
+   on a short laptop the two columns stay reachable instead of being clipped by
+   the body's fixed height. */
+.auth-screen { height: 100vh; height: 100dvh; min-height: 0; display: flex; overflow-y: auto; }
 .auth-left {
   width: 420px; min-width: 420px; background: #111827;
   display: flex; flex-direction: column; justify-content: space-between;
@@ -240,6 +263,7 @@ p, li { text-wrap: pretty; }
 .demo-sep { color: var(--gray-300); margin: 0 6px; }
 
 /* ── App layout ──
+<<<<<<< HEAD
    One ground for the whole shell. The sidebar and the topbar are not separate
    surfaces with their own edges; they sit directly on the same canvas as the
    page, so the only thing that reads as raised is a card. That is what removes
@@ -256,6 +280,73 @@ p, li { text-wrap: pretty; }
   display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
 }
 .content { flex: 1; overflow-y: auto; padding: 12px 40px 56px; }
+=======
+   Two inset panels rather than one window: the rail and the workspace each
+   carry their own rounded border and shadow, and a 10px gap of canvas shows
+   between them. The reference separates its navigation from the working area
+   this way, and it also means the two surfaces can be different colours -- a
+   white rail, a tinted workspace -- without a rule drawn between them. */
+.app {
+  display: flex; gap: 10px;
+  height: calc(100vh - 28px); height: calc(100dvh - 28px);
+  margin: 14px;
+}
+.sidebar {
+  width: 248px; min-width: 248px; min-height: 0; background: var(--surface);
+  border: 1px solid var(--gray-200); border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+/* The workspace is the neutral canvas, not another white sheet: white is
+   reserved for the cards and controls themselves. That is what gives the
+   dashboard its depth -- a white card on white with a hairline is a wireframe
+   -- and it means the empty area under a short page reads as canvas rather
+   than as a page that stopped halfway. */
+.main {
+  flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+  overflow: hidden; background: var(--gray-100);
+  border: 1px solid var(--gray-200); border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+/* The public rota has no rail, so it stays one panel rather than becoming a
+   gap with nothing on its left. Its header goes back to a simple two-ended
+   row; the three-column grid exists for the signed-in shell. */
+.app-public {
+  flex-direction: column;
+  background: var(--surface); border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl); box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.app-public .topbar {
+  display: flex; justify-content: space-between; background: var(--surface);
+}
+.app-public .content { background: var(--surface); }
+
+/* Three columns, not a pushed pair: the issue buttons keep the exact centre of
+   the bar whatever the title or the profile controls measure. The outer
+   columns are equal fractions, so the middle stays centred. */
+.topbar {
+  background: var(--gray-100); padding: 18px 28px 6px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 8px 16px; flex-shrink: 0;
+}
+/* The page's only vertical scroller. overflow-x is hidden rather than auto:
+   wide content (the register tables) scrolls inside its own .table-scroll, so a
+   second horizontal bar on the page itself would be accidental.
+   position: relative is load-bearing, not cosmetic. Without a positioned
+   ancestor the app's screen-reader-only labels (`position: absolute`, placed at
+   their static position) resolve against the initial containing block: on a
+   long page like Settings the last one sat at y=1098 and gave the document 330px
+   of scroll area under an otherwise fixed shell. Anchoring them to the scroller
+   keeps them with the content they describe, and the phantom document scroll --
+   and the whole app shifting if something called scrollIntoView -- disappears. */
+.content {
+  position: relative;
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  padding: 12px 28px 16px;
+  overscroll-behavior-y: contain;
+}
+>>>>>>> design/reference-dashboard-shell
 
 /* A message that sits under the topbar and applies to the whole page rather than
    to one panel: an API error, and the inactivity warning.
@@ -266,7 +357,11 @@ p, li { text-wrap: pretty; }
    several-hundred-pixel slab with a giant icon in it. The API error banner had
    been doing exactly that for as long as it had existed. */
 .page-banner {
+<<<<<<< HEAD
   margin: 16px 40px 0; border-radius: var(--radius-md); padding: 11px 16px;
+=======
+  margin: 12px 28px 0; border-radius: var(--radius-md); padding: 10px 14px;
+>>>>>>> design/reference-dashboard-shell
   font-size: 13px; display: flex; align-items: center; gap: 9px;
 }
 .page-banner svg { width: 15px; height: 15px; flex-shrink: 0; }
@@ -292,40 +387,53 @@ p, li { text-wrap: pretty; }
    footer keep their place; only the menu scrolls, and only on screens too
    short for the whole list. */
 .sidebar-logo {
-  padding: 24px 20px 18px; display: flex; align-items: center; gap: 11px;
+  padding: 20px 18px 14px; display: flex; align-items: center; gap: 10px;
   flex-shrink: 0;
 }
 .logo-mark {
-  width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--blue);
+  width: 34px; height: 34px; border-radius: var(--radius-md); background: var(--blue);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--blue) 28%, transparent);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--blue) 24%, transparent);
 }
-.logo-mark svg { width: 17px; height: 17px; }
-.logo-text { font-size: 16px; font-weight: 600; letter-spacing: -0.025em; }
-.logo-sub { font-size: 11px; color: var(--gray-400); margin-top: 1px; }
+.logo-mark svg { width: 16px; height: 16px; }
+.logo-text { font-size: 15.5px; font-weight: 600; letter-spacing: -0.025em; }
+.logo-sub { font-size: 11px; color: var(--gray-400); margin-top: 0; }
 .sidebar-section {
-  padding: 4px 12px; flex: 1; min-height: 0; overflow-y: auto;
+  padding: 2px 10px 8px; flex: 1; min-height: 0; overflow-y: auto;
+  overscroll-behavior-y: contain; scrollbar-width: thin;
 }
+<<<<<<< HEAD
+=======
+/* Groups breathe apart; the first one starts at the top of the rail rather than
+   under an empty gap. */
+.sidebar-nav-group + .sidebar-nav-group { margin-top: 14px; }
+>>>>>>> design/reference-dashboard-shell
 .sidebar-section-label {
-  font-size: 11px; font-weight: 600; color: var(--gray-400);
-  padding: 0 12px; margin-bottom: 6px;
+  font-size: 10.5px; font-weight: 600; color: var(--gray-400);
+  letter-spacing: 0.02em; padding: 0 10px; margin-bottom: 4px;
 }
 .nav-item {
-  display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 999px;
+  display: flex; align-items: center; gap: 9px; padding: 6px 10px; border-radius: var(--radius-sm);
   /* On a tall screen the rows breathe; on a short one they stay compact rather
+<<<<<<< HEAD
      than pushing the last destination out of reach. 3.2vh per row grows more
      slowly than the viewport, so the list can never outgrow the column. */
   font-size: 13.5px; color: var(--gray-600); cursor: pointer; min-height: clamp(30px, 3.2vh, 36px);
+=======
+     than pushing the last destination out of reach. The ceiling is low enough
+     that the whole menu fits above the pinned Admin corner at 768px. */
+  font-size: 13.5px; color: var(--gray-600); cursor: pointer; min-height: clamp(32px, 3.4vh, 36px);
+>>>>>>> design/reference-dashboard-shell
   border: none; background: none; width: 100%; text-align: left; user-select: none;
   transition: background var(--t-out) var(--ease), color var(--t-out) var(--ease);
 }
-.nav-item:hover { background: color-mix(in srgb, var(--surface) 72%, transparent); color: var(--gray-900); }
-/* The current destination is a raised pill on the canvas, not a tinted block.
-   It is the one place in the rail that lifts off the ground, which is enough
-   to say "you are here" without drawing a line anywhere. */
+.nav-item:hover { background: var(--gray-100); color: var(--gray-900); }
+/* The current destination is a pale-accent row on the white rail. It used to
+   be a raised white pill, which only worked while the rail itself was gray;
+   on white it would have been invisible, so the established "you are here"
+   tint does the work instead. */
 .nav-item.active {
-  background: var(--surface); color: var(--blue); font-weight: 600;
-  box-shadow: var(--shadow-sm);
+  background: var(--blue-light); color: var(--blue); font-weight: 600;
 }
 
 /* ── Collapsible nav group ────────────────────────────────────────────── */
@@ -346,7 +454,7 @@ p, li { text-wrap: pretty; }
 .nav-group-toggle.contains-active { color: var(--blue); }
 .nav-group-children { padding-left: 20px; }
 .nav-item-child { font-size: 13px; }
-.nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+.nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
 .nav-icon-wrap { position: relative; display: inline-flex; }
 .nav-badge {
   position: absolute; top: -6px; right: -8px;
@@ -355,6 +463,7 @@ p, li { text-wrap: pretty; }
   min-width: 15px; height: 15px; padding: 0 4px;
   border-radius: 999px; display: flex; align-items: center; justify-content: center;
 }
+<<<<<<< HEAD
 .sidebar-footer {
   margin-top: auto; padding: 12px 12px 18px;
   flex-shrink: 0;
@@ -374,10 +483,22 @@ p, li { text-wrap: pretty; }
 .sidebar-user:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .sidebar-user-name { font-size: 13px; font-weight: 500; }
 .sidebar-user-role { font-size: 11px; color: var(--gray-400); text-transform: capitalize; }
+=======
+/* The admin corner is pinned to the foot of the rail: the menu above it scrolls,
+   this block does not. Settings is its last destination, the way the reference
+   ends its Admin group. */
+/* No rule above the Admin group: the gap alone separates it from the menu,
+   the way the reference lets the groups breathe without drawn dividers. */
+.sidebar-bottom {
+  margin-top: auto; padding: 12px 10px 14px;
+  flex-shrink: 0;
+}
+.sidebar-bottom .sidebar-section-label { margin-bottom: 4px; }
+>>>>>>> design/reference-dashboard-shell
 /* The two footer buttons share a shape; only the colour says which one adds
    something and which one ends a session. */
 .logout-btn, .sidebar-install {
-  width: 100%; padding: 7px 10px; border-radius: var(--radius-md);
+  width: 100%; padding: 7px 10px; border-radius: var(--radius-sm);
   border: none; background: none; color: var(--gray-600);
   font-size: 13.5px; font-weight: 400; cursor: pointer; font-family: 'DM Sans', sans-serif;
   display: flex; align-items: center; gap: 9px; text-align: left;
@@ -390,11 +511,11 @@ p, li { text-wrap: pretty; }
 .sidebar-install:hover { background: var(--blue-light); }
 .sidebar-install:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-/* A laptop screen leaves the sidebar under 780px tall, where even the compact
-   rhythm above is a few pixels too tall once the install row is offered. The
-   surrounding blocks give up their remaining padding so all nineteen
-   destinations still fit; below roughly 665px the menu scrolls on its own. */
-@media (min-width: 861px) and (max-height: 780px) {
+/* Under ~860px tall the nineteen destinations no longer fit at the normal
+   rhythm: a 768px laptop overflows slightly, and an 800px landscape tablet
+   clipped the last row. The surrounding blocks give up their remaining padding
+   so the whole menu still fits; below roughly 665px it scrolls on its own. */
+@media (min-width: 861px) and (max-height: 860px) {
   .sidebar-logo { padding: 10px 16px 9px; }
   .sidebar-section { padding: 8px 10px 2px; }
   .sidebar-section-label { margin-bottom: 2px; }
@@ -423,13 +544,66 @@ img.avatar-circle { object-fit: cover; background: var(--gray-100); }
 /* The page title is editorial, not a toolbar caption: one large line with the
    date as a quiet second line, and the actions sitting to its right. Nothing
    under it is ruled off; the cards below are the only edges on the page. */
+<<<<<<< HEAD
 .topbar-left h1 { font-size: clamp(26px, 2.4vw, 34px); font-weight: 600; line-height: 1.1; letter-spacing: -0.035em; }
 .topbar-left p { font-size: 12.5px; color: var(--gray-400); margin-top: 5px; }
 .topbar-right { display: flex; align-items: center; gap: 8px; }
+=======
+.topbar-left { grid-column: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.topbar-heading { min-width: 0; }
+.topbar-left h1 { font-size: clamp(22px, 1.6vw, 26px); font-weight: 600; line-height: 1.1; letter-spacing: -0.032em; }
+.topbar-left p {
+  font-size: 12.5px; color: var(--gray-400); margin-top: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.topbar-center {
+  grid-column: 2; display: flex; align-items: center; justify-content: center;
+  gap: 8px; min-width: 0;
+}
+.topbar-center .btn { flex-shrink: 0; white-space: nowrap; }
+/* The profile controls keep their own edge on the right. The switch sits
+   immediately before the avatar, as asked, with the language toggle first. */
+.topbar-right {
+  grid-column: 3; display: flex; align-items: center; gap: 8px; min-width: 0;
+  justify-content: flex-end; flex-wrap: wrap;
+}
+/* On a landscape tablet the rail already takes a quarter of the window; the
+   date is the first thing to go, exactly as it does on a phone, so the title
+   and both issue buttons keep their full labels on one row. */
+@media (min-width: 861px) and (max-width: 1000px) {
+  .topbar-heading p { display: none; }
+}
+/* Below ~1060px the centred pair is wider than the room left after the title
+   and the profile controls, and the profile group would wrap against itself.
+   The bar becomes two deliberate rows -- title and controls above, issue
+   buttons centred beneath -- rather than crushing any of them. */
+@media (min-width: 861px) and (max-width: 1060px) {
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "left right" "center center";
+    row-gap: 6px;
+  }
+  .topbar-left  { grid-area: left; }
+  .topbar-center { grid-area: center; }
+  .topbar-right { grid-area: right; }
+}
+/* The signed-in person at the top-right, the way the reference places the
+   profile picture. The ring is the button's own edge, not a second avatar. */
+.topbar-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 2px; margin-left: 2px; border: 1px solid var(--gray-200);
+  background: var(--surface); border-radius: 50%; cursor: pointer;
+  transition: border-color var(--t-out) var(--ease), box-shadow var(--t-out) var(--ease);
+}
+.topbar-avatar:hover { border-color: var(--gray-300); box-shadow: var(--shadow-sm); }
+.topbar-avatar.active { border-color: var(--blue-mid); }
+.topbar-avatar:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.topbar-avatar .avatar-circle { width: 32px; height: 32px; font-size: 12.5px; }
+>>>>>>> design/reference-dashboard-shell
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  padding: 9px 18px; min-height: 38px; border-radius: 999px;
-  font-size: 13.5px; font-weight: 600; cursor: pointer; border: 1px solid transparent;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 14px; min-height: 36px; border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent;
   font-family: 'DM Sans', sans-serif;
   transition: background var(--t-out) var(--ease), border-color var(--t-out) var(--ease),
               color var(--t-out) var(--ease), transform var(--t-press) var(--ease),
@@ -449,6 +623,7 @@ img.avatar-circle { object-fit: cover; background: var(--gray-100); }
 .btn svg { width: 14px; height: 14px; }
 .btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
+<<<<<<< HEAD
 /* ── Stats ── */
 /* Flat, borderless cards with a generous radius. The ground supplies the edge;
    the card is only a step lighter than the canvas, the way the reference reads. */
@@ -462,6 +637,32 @@ img.avatar-circle { object-fit: cover; background: var(--gray-100); }
 .stat-label { font-size: 12.5px; color: var(--gray-500); font-weight: 500; margin-bottom: 10px; }
 .stat-value { font-size: 34px; font-weight: 600; line-height: 1.05; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .stat-sub { font-size: 12.5px; color: var(--gray-500); margin-top: 10px; display: flex; align-items: center; gap: 5px; }
+=======
+/* ── Stats ──
+   A bordered card with a small tinted icon tile: the icon names the figure
+   before the label does, the way the reference leads each tile. */
+.stats-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; margin-bottom: 14px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--gray-200);
+  border-radius: var(--radius-xl); padding: 15px 18px;
+  transition: transform var(--t-out) var(--ease), box-shadow var(--t-out) var(--ease),
+              border-color var(--t-out) var(--ease);
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--gray-300); }
+.stat-head { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+.stat-icon {
+  width: 28px; height: 28px; border-radius: var(--radius-sm); flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.stat-icon svg { width: 14px; height: 14px; }
+.stat-icon-blue  { background: var(--blue-light);  color: var(--blue); }
+.stat-icon-green { background: var(--green-light); color: var(--green); }
+.stat-icon-amber { background: var(--amber-light); color: var(--amber); }
+.stat-icon-teal  { background: var(--teal-light);  color: var(--teal); }
+.stat-label { font-size: 12.5px; color: var(--gray-500); font-weight: 500; }
+.stat-value { font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.stat-sub { font-size: 12.5px; color: var(--gray-500); margin-top: 8px; display: flex; align-items: center; gap: 5px; min-height: 18px; }
+>>>>>>> design/reference-dashboard-shell
 .stat-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 
 /* ── Table ── */
@@ -939,8 +1140,13 @@ html.dark .maint-choice.on   { background: var(--blue-light); border-color: var(
 .admin-form-inline .ci-preview { flex: 1 1 auto; min-width: 0; }
 .admin-form-inline .btn { flex: 0 0 auto; height: 36px; white-space: nowrap; }
 .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+<<<<<<< HEAD
 .mini-card { background: var(--surface); border-radius: var(--radius-xl); padding: 22px 24px; }
 .mini-card-title { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 16px; }
+=======
+.mini-card { background: var(--surface); border: 1px solid var(--gray-200); border-radius: var(--radius-xl); padding: 16px 18px; }
+.mini-card-title { font-size: 14.5px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 10px; }
+>>>>>>> design/reference-dashboard-shell
 
 /* ── Settings: collapsible groups ────────────────────────────────────────
    The page used to be ten sibling cards -- three global thresholds, then five
@@ -1737,8 +1943,42 @@ html.dark .roster-row.is-moved { background: var(--gray-200); }
    block could acquire a dark rule, and a block made of tokens needs none. */
 
 .now-band { margin-bottom: 20px; }
+<<<<<<< HEAD
+=======
+/* "Today" and "Needs attention" are a pair, so they sit side by side like the
+   two cards in the reference rather than stacking into one long column. The
+   team band gets the wider column because it carries names and shift times. */
+/* The team band gets the wider column because it carries names and shift times;
+   the inventory list is a wrap of short chips. Same 2:1-ish balance as the
+   reference's chart/attention row, so both rows read as a designed grid. */
+.dash-split {
+  display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  gap: 14px; margin-bottom: 14px;
+}
+.dash-split > .now-band { margin-bottom: 0; }
+/* Third row: the two breakdown charts and the day's activity side by side, so a
+   wide desktop gives each one a readable column instead of stretching the digest
+   across the whole window. */
+.dash-bottom {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);
+  gap: 14px; align-items: stretch;
+}
+.dash-bottom > * { min-width: 0; }
+.dash-bottom .digest-card { margin-bottom: 0; }
+@media (max-width: 1100px) {
+  .dash-split { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .dash-bottom .digest-card { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .dash-bottom { grid-template-columns: 1fr; }
+  .dash-bottom .digest-card { grid-column: auto; }
+}
+>>>>>>> design/reference-dashboard-shell
 .now-band-head {
-  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
 }
 .now-band-head .mini-card-title { margin-bottom: 0; }
 .now-band-head-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
@@ -1778,9 +2018,9 @@ html.dark .roster-row.is-moved { background: var(--gray-200); }
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
   background: var(--gray-300);
 }
-.rota-person.is-now   { background: var(--green-light);  border-color: var(--green); }
+.rota-person.is-now   { background: var(--green-light);  border-color: var(--green-mid); }
 .rota-person.is-now::before   { background: var(--green); }
-.rota-person.is-soon  { background: var(--orange-light); border-color: var(--orange); }
+.rota-person.is-soon  { background: var(--orange-light); border-color: color-mix(in srgb, var(--orange) 45%, var(--orange-light)); }
 .rota-person.is-soon::before  { background: var(--orange); }
 .rota-person.is-done  { background: var(--gray-100); border-color: var(--gray-200); }
 .rota-person.is-away  { background: var(--gray-50); border-color: var(--gray-200); }
@@ -1833,16 +2073,17 @@ html.dark .roster-row.is-moved { background: var(--gray-200); }
 .attn-chips { display: flex; flex-wrap: wrap; gap: 8px 10px; }
 .attn-chip {
   display: inline-flex; align-items: center; gap: 8px;
-  padding: 7px 11px; border-radius: var(--radius-md);
-  background: var(--orange-light); border: 1px solid var(--orange);
+  padding: 5px 9px; border-radius: var(--radius-sm);
+  background: var(--orange-light);
+  border: 1px solid color-mix(in srgb, var(--orange) 40%, var(--orange-light));
 }
 .attn-chip.is-over { background: var(--red-light); border-color: var(--red-mid); }
 .attn-chip.is-all { background: none; border-color: var(--gray-200); }
 /* --orange, NOT --amber: the file already established at length that amber is too close
    to white to carry 13px text (2.54:1 on --amber-light), which is why .badge-soon
    exists. --orange on its own wash measures 4.88:1. */
-.attn-name { font-size: 12.5px; font-weight: 500; color: var(--gray-900); }
-.attn-stock { font-family: 'DM Mono', monospace; font-size: 12.5px; color: var(--orange); }
+.attn-name { font-size: 12px; font-weight: 500; color: var(--gray-900); }
+.attn-stock { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--orange); }
 .attn-chip.is-over .attn-stock { color: var(--red); }
 .attn-more { font-size: 12px; color: var(--gray-400); align-self: center; }
 .attn-allgood { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--gray-600); }
@@ -3137,17 +3378,17 @@ tbody tr.fp-row td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
 .notif-skel-line:last-child { margin-bottom:0; width:45%; }
 
 .digest-card { margin-bottom:16px; }
-.digest-head { display:flex; align-items:baseline; gap:8px; padding:14px 20px; border-bottom:1px solid var(--gray-200); }
-.digest-title { font-size:15px; margin:0; }
+.digest-head { display:flex; align-items:baseline; gap:8px; padding:14px 18px; border-bottom:1px solid var(--gray-200); }
+.digest-title { font-size:14.5px; margin:0; }
 .digest-asof { font-size:12px; color:var(--gray-400); margin-left:auto; }
-.digest-body { padding:14px 20px; }
+.digest-body { padding:12px 18px; }
 .digest-grid { display:flex; flex-wrap:wrap; gap:8px; }
 .digest-stat { background:var(--gray-100); border:1px solid var(--gray-200); border-radius:var(--radius-md); padding:9px 12px; min-width:118px; max-width:230px; flex:0 1 auto; }
 .digest-stat-value { font-family:'DM Mono',monospace; font-size:18px; color:var(--gray-900); font-variant-numeric:tabular-nums; line-height:1.15; }
 .digest-stat-label { font-size:11.5px; color:var(--gray-400); margin-top:2px; }
 .digest-note { font-size:13px; color:var(--gray-600); margin:0; display:flex; align-items:center; gap:8px; line-height:1.5; }
 .digest-note svg { width:16px; height:16px; flex-shrink:0; color:var(--gray-400); }
-.digest-foot { display:flex; align-items:center; gap:12px; padding:0 20px 14px; font-size:12px; color:var(--gray-400); flex-wrap:wrap; }
+.digest-foot { display:flex; align-items:center; gap:12px; padding:0 18px 12px; font-size:12px; color:var(--gray-400); flex-wrap:wrap; }
 .digest-foot .digest-link { margin-left:auto; }
 .digest-link { background:none; border:none; padding:4px 0; font:inherit; color:var(--blue); cursor:pointer; font-size:12.5px; font-weight:500; }
 .digest-link:hover { text-decoration:underline; }
@@ -3196,11 +3437,11 @@ tbody tr.fp-row td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
 
 /* ── lang toggle ── */
 .lang-toggle {
-  display: inline-flex; align-items: center; border-radius: 999px;
+  display: inline-flex; align-items: center; border-radius: var(--radius-md);
   border: 1px solid var(--gray-200); background: var(--surface); overflow: hidden; flex-shrink: 0;
 }
 .lang-btn {
-  padding: 8px 12px; min-height: 36px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  padding: 8px 10px; min-height: 34px; font-size: 12px; font-weight: 600; cursor: pointer;
   border: none; background: none; color: var(--gray-400);
   font-family: 'DM Sans', sans-serif; line-height: 1;
   display: flex; align-items: center; gap: 5px;
@@ -3208,7 +3449,14 @@ tbody tr.fp-row td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
 .lang-btn:first-child { border-right: 1px solid var(--gray-200); }
 .lang-btn.active { background: var(--blue-light); color: var(--blue); }
 .lang-btn:hover:not(.active) { background: var(--gray-100); color: var(--gray-900); }
-.lang-flag { font-size: 14px; line-height: 1; }
+/* The flag is a clipped 18x12 tile rather than a glyph, so it looks the same
+   on every OS. The hairline keeps a white stripe from disappearing into the
+   white control. */
+.lang-flag {
+  width: 18px; height: 12px; border-radius: 2.5px; overflow: hidden;
+  display: inline-flex; box-shadow: 0 0 0 1px rgba(16,24,40,0.12);
+}
+.lang-flag svg { width: 100%; height: 100%; display: block; }
 
 /* ── pw toggle ── */
 .pw-wrap { position: relative; }
@@ -3282,32 +3530,50 @@ textarea.form-control { resize: vertical; min-height: 88px; line-height: 1.5; }
 .mobile-capture-fab { display: none; }
 
 @media (max-width: 860px) {
+<<<<<<< HEAD
+=======
+  /* The inset frame is a desktop composition; on a phone the app uses the
+     whole screen. */
+  .app { height: 100vh; height: 100dvh; margin: 0; gap: 0; }
+  /* The drawer and the page are full-bleed on a phone: the gap and the rounded
+     corners are a desktop composition. */
+>>>>>>> design/reference-dashboard-shell
   .sidebar {
     position: fixed; top: 0; bottom: 0; left: 0; z-index: 60;
     transform: translateX(-100%); transition: transform 0.18s ease;
+    border: 0; border-radius: 0;
     box-shadow: 0 0 40px rgba(10,20,30,0.18);
   }
+  .main, .app-public { border: 0; border-radius: 0; box-shadow: none; }
   .sidebar.open { transform: none; }
   /* The drawer is a thumb target, and it has the whole screen to scroll in, so
      it keeps full-size rows instead of the desktop's compact ones. */
   .sidebar .nav-item { min-height: 42px; padding: 9px 10px; }
+<<<<<<< HEAD
   .sidebar-user { padding: 8px 10px; }
+=======
+>>>>>>> design/reference-dashboard-shell
   .logout-btn, .sidebar-install { padding: 8px 10px; }
   .sidebar-scrim {
     display: block; position: fixed; inset: 0; z-index: 55;
     background: rgba(10,20,30,0.38);
   }
   .menu-btn { display: inline-flex; }
-  .topbar { padding: 14px 16px 4px; gap: 10px; }
+  /* Two tracks on a phone: the title takes what is left, the profile
+     controls keep their own width. The centred column is gone with the issue
+     buttons. */
+  .topbar {
+    padding: 14px 12px 4px; gap: 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
   .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .topbar-heading { min-width: 0; }
   .topbar-heading h1 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar-heading p { display: none; }
-  .topbar-right { gap: 6px; }
+  .topbar-right { grid-column: 2; gap: 4px; }
   /* The desktop way into the issue form is two wide buttons. On a phone the
      Capture page is, so they step aside rather than wrapping the topbar. */
-  .topbar-right .btn-primary,
-  .topbar-right .btn-ghost { display: none; }
+  .topbar-center { display: none; }
   .content { padding: 12px 16px 84px; }
   .page-banner { margin: 10px 16px 0; }
   .capture-wrap { grid-template-columns: 1fr; gap: 14px; }
@@ -3326,6 +3592,7 @@ textarea.form-control { resize: vertical; min-height: 88px; line-height: 1.5; }
 }
 
 /* ── dark mode surface overrides ── */
+<<<<<<< HEAD
 /* The shell keeps the canvas in both themes. Only cards step up to --gray-50;
    that is what keeps the dark screen one flat ground with floating panels
    instead of a light sidebar against a dark page. */
@@ -3333,6 +3600,17 @@ html.dark .sidebar,
 html.dark .topbar,
 html.dark .main,
 html.dark .app { background: var(--canvas) !important; }
+=======
+/* Two panels in dark, the same way round as in light: the rail is the raised
+   surface and the workspace is the darker canvas its cards lift off. The body
+   canvas shows through the 10px gap between them. */
+html.dark .main,
+html.dark .topbar { background: var(--gray-100) !important; }
+html.dark .sidebar,
+html.dark .app-public,
+html.dark .app-public .topbar,
+html.dark .app-public .content { background: var(--surface) !important; }
+>>>>>>> design/reference-dashboard-shell
 html.dark .stat-card,
 html.dark .table-card,
 html.dark .mini-card,
@@ -3712,3 +3990,26 @@ html.dark .rm-et-chip { background: var(--gray-200) !important; border-color: va
 html.dark .rm-eq-row { border-bottom-color: var(--gray-300) !important; }
 html.dark .rm-check-line { background: var(--gray-100) !important; border-color: var(--gray-300) !important; }
 html.dark .rm-check-title { color: var(--gray-900) !important; }
+
+/* ── Short desktop viewports (1280x720 and 1366x720-class laptops) ──
+   The dashboard is designed to fit one screen without scrolling, which the
+   compact rhythm above achieves at 768px tall. At 720px the same page needs
+   another ~40px, so on a short desktop the chrome and the cards give up a few
+   pixels of padding rather than forcing a scrollbar under a page that is only
+   four rows deep. Phones and tablets are excluded: they scroll their pages by
+   design and these tighter insets would hurt touch targets. */
+@media (min-width: 861px) and (max-height: 760px) {
+  .topbar { padding-top: 14px; padding-bottom: 4px; }
+  .content { padding-top: 10px; padding-bottom: 12px; }
+  .stat-card { padding: 12px 16px; }
+  .stat-head { margin-bottom: 6px; }
+  .stat-value { font-size: 28px; }
+  .stat-sub { margin-top: 6px; }
+  .stats-grid { margin-bottom: 10px; }
+  .mini-card { padding: 12px 16px; }
+  .mini-card-title { margin-bottom: 8px; }
+  .dash-split { margin-bottom: 10px; }
+  .attn-chip { padding: 4px 8px; }
+  .digest-head { padding-top: 10px; padding-bottom: 10px; }
+  .digest-body { padding-top: 10px; padding-bottom: 10px; }
+}

@@ -253,39 +253,86 @@ function Toast({ msg, onDone }) {
   );
 }
 
+/* ── Language flags ──
+   Drawn rather than emoji. Windows has no country-flag glyphs, so the old
+   🇬🇧/🇵🇹 fallback rendered as the letters "GB" and "PT" -- the flag worked on a
+   phone and disappeared on the desktop browser. A small inline SVG renders the
+   same everywhere and needs no image request. */
+function FlagUS() {
+  const stripe = 12 / 13;
+  return (
+    <svg viewBox="0 0 20 12" aria-hidden="true" focusable="false">
+      <rect width="20" height="12" fill="#fff"/>
+      {[0,1,2,3,4,5,6].map(i => (
+        <rect key={i} y={i * 2 * stripe} width="20" height={stripe} fill="#B22234"/>
+      ))}
+      <rect width="8" height={7 * stripe} fill="#3C3B6E"/>
+      {[1.5,4,6.5].map(x => [1.15,3.05,4.95].map(y => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="0.32" fill="#fff"/>
+      )))}
+    </svg>
+  );
+}
+function FlagPT() {
+  return (
+    <svg viewBox="0 0 20 12" aria-hidden="true" focusable="false">
+      <rect width="8" height="12" fill="#046A38"/>
+      <rect x="8" width="12" height="12" fill="#DA291C"/>
+      <circle cx="8" cy="6" r="3" fill="#FFE900"/>
+      <circle cx="8" cy="6" r="1.7" fill="#fff" stroke="#DA291C" strokeWidth="0.5"/>
+      <circle cx="8" cy="6" r="0.8" fill="#DA291C"/>
+    </svg>
+  );
+}
+
 /* ── LangToggle ── */
+/* Flags only, with the language carried by the accessible name and the pressed
+   state rather than by an abbreviation. Two letters were redundant beside a
+   flag and cost the topbar 30px it needed at tablet widths. */
 function LangToggle({ lang, onChange }) {
   return (
-    <div className="lang-toggle" title="Language / Idioma">
-      <button className={`lang-btn ${lang==='en'?'active':''}`} onClick={()=>onChange('en')}>
-        <span className="lang-flag">🇬🇧</span> EN
+    <div className="lang-toggle" role="group" aria-label="Language / Idioma">
+      <button className={`lang-btn ${lang==='en'?'active':''}`} onClick={()=>onChange('en')}
+        aria-label="English" title="English" aria-pressed={lang==='en'}>
+        <span className="lang-flag"><FlagUS/></span>
       </button>
-      <button className={`lang-btn ${lang==='pt'?'active':''}`} onClick={()=>onChange('pt')}>
-        <span className="lang-flag">🇵🇹</span> PT
+      <button className={`lang-btn ${lang==='pt'?'active':''}`} onClick={()=>onChange('pt')}
+        aria-label="Português" title="Português" aria-pressed={lang==='pt'}>
+        <span className="lang-flag"><FlagPT/></span>
       </button>
     </div>
   );
 }
 
 /* ── ThemeToggle ── */
+/* A switch, not a button that cycles: the knob's position and the icon inside
+   it both say which mode is on, so the control does not need a label to be
+   read. role="switch" gives screen readers the on/off state, which a plain
+   button with a changing icon never conveyed. */
 function ThemeToggle({ theme, onChange }) {
   const isDark = theme === 'dark';
+  const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
   return (
     <button
-      className="theme-btn"
+      className={`theme-switch ${isDark ? 'is-dark' : ''}`}
+      role="switch"
+      aria-checked={isDark}
+      aria-label={label}
       onClick={() => onChange(isDark ? 'light' : 'dark')}
-      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={label}
     >
-      {isDark ? (
-        <svg className="theme-icon-sun" viewBox="0 0 20 20" fill="currentColor">
-          <circle cx="10" cy="10" r="4"/>
-          <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none"/>
-        </svg>
-      ) : (
-        <svg className="theme-icon-moon" viewBox="0 0 20 20" fill="currentColor">
-          <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
-        </svg>
-      )}
+      <span className="theme-switch-thumb" aria-hidden="true">
+        {isDark ? (
+          <svg className="theme-icon-moon" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
+          </svg>
+        ) : (
+          <svg className="theme-icon-sun" viewBox="0 0 20 20" fill="currentColor">
+            <circle cx="10" cy="10" r="4"/>
+            <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none"/>
+          </svg>
+        )}
+      </span>
     </button>
   );
 }
