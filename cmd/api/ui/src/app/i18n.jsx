@@ -94,12 +94,21 @@ const T = {
     // reader's question is "when was this true", not "how old is this".
     todayAsOf: 'as of {time}',
     todayStale: 'could not refresh',
+    // The timeline's own legend: the green rule is the present instant, and the
+    // sentence under the chart counts who that rule is dividing.
+    todayNowLegend: 'Green line marks now.',
+    todayOnShiftCount: '{count} on shift',
+    todayStartingAt: '{count} starting at {time}',
     // The sr-only and tooltip text for a +1 marker. "+1" alone reads aloud as "plus
     // one", which means nothing; this is what makes it say something.
     todayOvernightTitle: "{name} started on yesterday's shift",
+    todayOvernightContinues: 'runs past midnight',
     todayOvernightNote: 'Started on last night’s shift — the rota shows no shift for them today.',
     attentionTitle: 'Needs attention',
     attentionOpen: 'Open inventory',
+    // The two halves of the triage list, and the legend over its meter.
+    attentionOverdrawnCount: '{count} overdrawn',
+    attentionOutOrLowCount: '{count} out or low',
     // Quiet ink and a small check, NOT a green wash: this is the ABSENCE of a
     // conclusion rather than a conclusion, and a green card would announce good news
     // on a dashboard whose job is triage.
@@ -1946,10 +1955,16 @@ const T = {
     todayFrom: 'a partir das {time}',
     todayAsOf: 'às {time}',
     todayStale: 'não foi possível atualizar',
+    todayNowLegend: 'A linha verde marca a hora atual.',
+    todayOnShiftCount: '{count} em turno',
+    todayStartingAt: '{count} a começar às {time}',
     todayOvernightTitle: '{name} começou no turno de ontem',
+    todayOvernightContinues: 'passa da meia-noite',
     todayOvernightNote: 'Começou no turno de ontem — a escala não lhe mostra turno para hoje.',
     attentionTitle: 'A repor',
     attentionOpen: 'Abrir o inventário',
+    attentionOverdrawnCount: '{count} negativos',
+    attentionOutOrLowCount: '{count} esgotados ou baixos',
     attentionAllGood: 'Está tudo em stock.',
     attentionAndMore: 'e mais {count}',
     attentionEmpty: 'esgotado',

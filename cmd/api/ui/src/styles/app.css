@@ -1860,13 +1860,15 @@ html.dark .roster-row.is-moved { background: var(--gray-200); }
    the whole reason they are not a new surface class: a new surface is the one way this
    block could acquire a dark rule, and a block made of tokens needs none. */
 
-.now-band { margin-bottom: 20px; }
+.now-band {
+  margin-bottom: 20px;
+  /* The two cards share a row height, so the shorter one must be able to put its
+     footnote on the floor rather than leaving it floating mid-card. */
+  display: flex; flex-direction: column;
+}
 /* "Today" and "Needs attention" are a pair, so they sit side by side like the
    two cards in the reference rather than stacking into one long column. The
    team band gets the wider column because it carries names and shift times. */
-/* The team band gets the wider column because it carries names and shift times;
-   the inventory list is a wrap of short chips. Same 2:1-ish balance as the
-   reference's chart/attention row, so both rows read as a designed grid. */
 .dash-split {
   display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
   gap: 14px; margin-bottom: 14px;
@@ -1894,115 +1896,184 @@ html.dark .roster-row.is-moved { background: var(--gray-200); }
 }
 .now-band-head {
   display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+  flex-wrap: wrap; row-gap: 6px;
 }
 .now-band-head .mini-card-title { margin-bottom: 0; }
+/* The header actions are a card control, not a page action: one step smaller than
+   the topbar buttons so the title stays the loudest thing in the card. */
+.now-band-head .btn { min-height: 30px; padding: 5px 10px; font-size: 12px; }
 .now-band-head-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-
-.now-group + .now-group { margin-top: 14px; }
-.now-group-head {
-  display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px;
-  font-size: 10px; font-weight: 700; letter-spacing: 0; text-transform: none;
-  color: var(--gray-400);
-}
-.now-group-count { font-family: 'DM Mono', monospace; letter-spacing: 0; color: var(--gray-400); }
 .now-group-empty { font-size: 12.5px; color: var(--gray-600); }
 
-/* The wrap is what makes this a dashboard rather than a roster: each group wraps
-   INDEPENDENTLY, so the cells just fit fewer per row as the page narrows and no media
-   query is needed. A vertical list has no such property and twenty people is 880px. */
-.now-people { display: flex; flex-wrap: wrap; gap: 8px; }
-
-/* ONE PERSON. A wash on the cell, a coloured LEFT EDGE, and the name in body ink.
-   Colour on an edge rather than a ring because the rota page already uses an inset ring
-   for selection (.rota-cell.is-sel), and reusing it for status makes the two
-   indistinguishable. This is .rota-cell.is-night's arrangement, which is the app's
-   established state channel. */
-.rota-person {
-  position: relative;
-  display: flex; align-items: center; gap: 10px;
-  min-width: 200px; max-width: 280px; flex: 0 1 auto;
-  padding: 9px 12px 9px 14px;
-  border-radius: var(--radius-md);
-  background: var(--gray-50);
-  border: 1px solid var(--gray-200);
-  overflow: hidden;
+/* ── Team today: a day timetable ──
+   Names down the left, a 3-hour axis across the top, and one bar per shift placed
+   by its absolute start and end. The green rule is the present instant; it is a
+   separate layer so it crosses the bars rather than being clipped by one. */
+.today-chart { --today-name-w: 132px; min-width: 0; }
+.today-axis {
+  display: grid; grid-template-columns: var(--today-name-w) minmax(0, 1fr);
+  height: 20px; align-items: start;
 }
-/* The edge, drawn with a pseudo-element so it costs no layout and cannot be rounded off
-   by the container's overflow:hidden the way a border-left would be. */
-.rota-person::before {
-  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-  background: var(--gray-300);
+.today-axis-track { position: relative; height: 100%; }
+/* A hairline under the axis is the chart's ground; without it the labels float. */
+.today-axis-track::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0;
+  height: 1px; background: var(--gray-100);
 }
-.rota-person.is-now   { background: var(--green-light);  border-color: var(--green-mid); }
-.rota-person.is-now::before   { background: var(--green); }
-.rota-person.is-soon  { background: var(--orange-light); border-color: color-mix(in srgb, var(--orange) 45%, var(--orange-light)); }
-.rota-person.is-soon::before  { background: var(--orange); }
-.rota-person.is-done  { background: var(--gray-100); border-color: var(--gray-200); }
-.rota-person.is-away  { background: var(--gray-50); border-color: var(--gray-200); }
-
-/* Two lines, not one. "Halef Spencer · Morning until 16:00" lets a long Portuguese name
-   push the time out of view, and the time is the decision-relevant half. */
-.rota-person-id { flex: 1 1 auto; min-width: 0; }
-.rota-person-name {
-  display: block; font-size: 13px; font-weight: 500; color: var(--gray-900);
+.today-tick {
+  position: absolute; top: 0; transform: translateX(-50%);
+  font-family: 'DM Mono', monospace; font-size: 10px; line-height: 1;
+  color: var(--gray-400); white-space: nowrap;
+}
+.today-tick::after {
+  content: ''; position: absolute; left: 50%; top: 13px;
+  width: 1px; height: 4px; background: var(--gray-200);
+}
+.today-body { position: relative; }
+.today-row {
+  display: grid; grid-template-columns: var(--today-name-w) minmax(0, 1fr);
+  align-items: center; min-height: 38px;
+}
+.today-name {
+  font-size: 12.5px; font-weight: 500; color: var(--gray-900);
+  padding-right: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.today-track { position: relative; height: 38px; min-width: 0; }
+.today-bar {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  height: 28px; min-width: 0; padding: 0 10px;
+  display: flex; align-items: center; gap: 6px;
+  border-radius: 6px; overflow: hidden;
+}
+/* The coloured left edge is an inset shadow so the bar's rounded corners stay
+   round; a border-left would square them off. */
+.today-bar.is-now  { background: var(--green-light);  color: var(--green);  box-shadow: inset 3px 0 0 var(--green); }
+.today-bar.is-soon { background: var(--orange-light); color: var(--orange); box-shadow: inset 3px 0 0 var(--orange); }
+.today-bar.is-done { background: var(--gray-100); color: var(--gray-600); box-shadow: inset 3px 0 0 var(--gray-300); }
+.today-bar.is-away { background: var(--gray-50); color: var(--gray-500); box-shadow: inset 3px 0 0 var(--gray-300); }
+.today-bar.is-inactive { opacity: 0.55; }
+.today-bar-text {
+  flex: 1 1 auto; min-width: 0;
+  font-size: 11.5px; font-weight: 500;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  /* The now rule is drawn over the bars so it reads across them, but it must not
+     strike through the words. The label sits above the rule; the rule still
+     crosses the tint on either side of it. */
+  position: relative; z-index: 3;
 }
-.rota-person-when {
-  display: block; font-size: 11.5px; color: var(--gray-600); margin-top: 2px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+.today-bar-time { font-family: 'DM Mono', monospace; font-weight: 400; }
+.today-bar-plus1 {
+  flex: 0 0 auto; font-family: 'DM Mono', monospace;
+  font-size: 10px; font-weight: 500; opacity: 0.9;
 }
-/* DM Mono with tabular figures, so a row of times scans as a column while the names stay
-   quiet. The app's established face for figures: .rota-legend-hours, .cpick-stock. */
-.rota-person-time { font-family: 'DM Mono', monospace; color: var(--gray-900); }
-/* On an overnight tail the end time is tomorrow's, so "until 06:00" alone would read as
-   06:00 tonight. Reuses the rota page's own +1 mark verbatim. */
-.rota-person-plus1 { color: var(--orange); font-family: 'DM Mono', monospace; font-size: 11px; }
-.rota-person-mark { flex: 0 0 auto; display: inline-flex; }
-.rota-person-mark svg { width: 14px; height: 14px; }
-.rota-person.is-now .rota-person-mark  { color: var(--green); }
-.rota-person.is-soon .rota-person-mark { color: var(--orange); }
-.rota-person.is-done .rota-person-mark { color: var(--gray-300); }
-.rota-person.is-away .rota-person-mark { color: var(--gray-400); }
-
-/* A DEACTIVATED member keeps their row, muted, exactly as the rota grid renders them --
-   dropping it would make a reactivated account reappear here, and would contradict the
-   grid it sits beside. */
-.rota-person.is-inactive .rota-person-name { color: var(--gray-600); font-weight: 400; }
-.rota-person.is-inactive .rota-person-mark  { color: var(--gray-300); }
-
+/* When the block is narrower than its label, the label leaves the block and sits
+   on the track beside it. It keeps a card-coloured pad so a grid line cannot run
+   through the words. */
+.today-bar.is-narrow { overflow: visible; z-index: 3; }
+.today-bar.is-narrow .today-bar-text {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: max-content; max-width: 150px;
+  padding: 2px 4px; border-radius: 4px;
+  background: var(--surface);
+}
+.today-bar.is-narrow.side-left .today-bar-text {
+  right: calc(100% + 8px); text-align: right;
+}
+.today-bar.is-narrow.side-right .today-bar-text {
+  left: calc(100% + 8px); text-align: left;
+}
+.today-grid { position: absolute; inset: 0 0 0 var(--today-name-w); pointer-events: none; }
+.today-grid span {
+  position: absolute; top: 0; bottom: 0; width: 1px;
+  background: var(--gray-100); transform: translateX(-0.5px);
+}
+.today-now-layer {
+  position: absolute; inset: 0 0 0 var(--today-name-w);
+  pointer-events: none; z-index: 2;
+}
+.today-now {
+  position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px;
+  background: var(--green); border-radius: 1px;
+}
 .now-note { margin-top: 12px; font-size: 11.5px; color: var(--gray-400); }
+/* The shorter of the two cards puts its footnote on the floor, not under the
+   chart with a hole beneath it. */
+.today-note { margin-top: auto; padding-top: 12px; }
 
-/* The "as of" line. Reuses .sys-live / .sys-live-dot VERBATIM -- same pulse, same .stale
-   grey -- because that is already the app's liveness mark. What differs is the TEXT:
-   System says "updated Ns ago", a live countdown. This says "as of 14:22", formatted
-   once from the server's own instant, because the reader's question is WHEN THIS WAS
-   TRUE rather than how old this is, and a one-second counter churning on a dashboard
-   nobody is watching is exactly the cost useIdleSignOut exists to avoid. */
+/* The "as of" line. The dot is the staleness mark and only appears when the last
+   refresh failed; a healthy card says "as of 14:22" and nothing else. */
 .now-asof { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--gray-400); }
 
-/* Needs attention: a legend-style chip wrap rather than a table. Eleven table rows in a
-   band sitting beside a three-row rota block makes the page ragged, and these items are
-   four fields wide rather than a column. The flex declaration is copied from
-   .rota-legend, which also carries a border-top and a --gray-50 background it should
-   not bring along, hence a name of its own. */
-.attn-chips { display: flex; flex-wrap: wrap; gap: 8px 10px; }
-.attn-chip {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 5px 9px; border-radius: var(--radius-sm);
-  background: var(--orange-light);
-  border: 1px solid color-mix(in srgb, var(--orange) 40%, var(--orange-light));
+/* ── Needs attention: meter, legend, then two triage groups ──
+   The meter is the proportion; the tinted groups are the list. Red is a stock
+   count BELOW zero, orange is stock at zero or at its reorder level. */
+.attn-band { min-width: 0; }
+.attn-meter {
+  display: flex; height: 8px; margin-top: 2px;
+  border-radius: 999px; overflow: hidden; background: var(--gray-100);
 }
-.attn-chip.is-over { background: var(--red-light); border-color: var(--red-mid); }
-.attn-chip.is-all { background: none; border-color: var(--gray-200); }
-/* --orange, NOT --amber: the file already established at length that amber is too close
-   to white to carry 13px text (2.54:1 on --amber-light), which is why .badge-soon
-   exists. --orange on its own wash measures 4.88:1. */
-.attn-name { font-size: 12px; font-weight: 500; color: var(--gray-900); }
-.attn-stock { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--orange); }
-.attn-chip.is-over .attn-stock { color: var(--red); }
-.attn-more { font-size: 12px; color: var(--gray-400); align-self: center; }
-.attn-allgood { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--gray-600); }
+.attn-meter-seg { display: block; height: 100%; }
+.attn-meter-seg.is-over { background: var(--red); }
+.attn-meter-seg.is-low  { background: var(--orange); }
+.attn-legend {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 8px; font-size: 11.5px; font-weight: 500;
+}
+.attn-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.attn-legend-item.is-over { color: var(--red); }
+.attn-legend-item.is-low  { color: var(--orange); }
+.attn-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.attn-group {
+  margin-top: 12px; border-radius: var(--radius-md);
+  border: 1px solid; overflow: hidden;
+}
+.attn-group + .attn-group { margin-top: 8px; }
+.attn-group.is-over { background: var(--red-light); border-color: var(--red-mid); }
+.attn-group.is-low  {
+  background: var(--orange-light);
+  border-color: color-mix(in srgb, var(--orange) 40%, var(--orange-light));
+}
+.attn-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 28px; padding: 0 12px;
+}
+.attn-row + .attn-row { border-top: 1px solid; }
+.attn-group.is-over .attn-row + .attn-row {
+  border-top-color: color-mix(in srgb, var(--red) 20%, transparent);
+}
+.attn-group.is-low .attn-row + .attn-row {
+  border-top-color: color-mix(in srgb, var(--orange) 20%, transparent);
+}
+.attn-row-name {
+  font-size: 12.5px; color: var(--gray-900);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.attn-row-value {
+  flex-shrink: 0; font-family: 'DM Mono', monospace;
+  font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.attn-group.is-over .attn-row-value { color: var(--red); }
+.attn-group.is-low  .attn-row-value { color: var(--orange); }
+.attn-more { margin-top: 8px; font-size: 11.5px; color: var(--gray-400); }
+.attn-allgood { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--gray-600); margin-top: 4px; }
 .attn-allgood svg { width: 14px; height: 14px; color: var(--green); }
+
+/* A phone has less than half the plot width, so the name column narrows and
+   every other hour label drops out rather than colliding with its neighbour.
+   These rules sit after the base ones on purpose: an earlier copy was
+   overridden by the desktop declaration that follows it. */
+@media (max-width: 640px) {
+  .today-chart { --today-name-w: 96px; }
+  .today-tick:nth-child(even) { display: none; }
+  /* The block is only as wide as its shift; 10px of inset each side is what
+     pushes "until 16:00" past the edge on a 375px phone. */
+  .today-bar { padding: 0 6px; }
+  .today-bar-text { font-size: 11px; }
+  /* The bar has the width for the time, not for the shift's name as well. The
+     name is still in the title, and the tint already says which shift it is. */
+  .today-bar-shift { display: none; }
+  .attn-row { min-height: 26px; padding: 0 10px; }
+}
 
 /* Status changes on a refresh. Reuses statusHighlightPulse -- already the app's "that
    landed" moment, used by .rota-cell.just-saved and .status-highlight -- rather than a
@@ -3907,7 +3978,10 @@ html.dark .rm-check-title { color: var(--gray-900) !important; }
   .mini-card { padding: 12px 16px; }
   .mini-card-title { margin-bottom: 8px; }
   .dash-split { margin-bottom: 10px; }
-  .attn-chip { padding: 4px 8px; }
+  .today-row { min-height: 34px; }
+  .today-track { height: 34px; }
+  .today-bar { height: 26px; }
+  .attn-row { min-height: 26px; }
   .digest-head { padding-top: 10px; padding-bottom: 10px; }
   .digest-body { padding-top: 10px; padding-bottom: 10px; }
 }
