@@ -130,6 +130,18 @@ type typeBar struct {
 	Pct   float64
 }
 
+// dayBar is one column of the "issues by day" chart. It is only produced for
+// a period of more than one day: a single-day report already has its date in
+// the header and a one-column chart would say nothing.
+type dayBar struct {
+	DayNum  string
+	Label   string
+	Weekday string
+	Count   int
+	Height  float64
+	Empty   bool
+}
+
 // techBar is one row of the "by technician" chart.
 type techBar struct {
 	Name       string
@@ -171,6 +183,9 @@ type reportView struct {
 	Summary     []statCard
 	Types       []typeBar
 	Techs       []techBar
+	Days        []dayBar
+	ShowDays    bool
+	CompactDays bool
 	AptIssues   []issueRow
 	DeptIssues  []issueRow
 	TotalIssues int
@@ -264,6 +279,8 @@ func newReportView(r *data.Report, title string) reportView {
 		}
 	}
 
+	days, showDays, compactDays := dayBars(r)
+
 	return reportView{
 		Title:       title,
 		Date:        fromDate,
@@ -272,6 +289,9 @@ func newReportView(r *data.Report, title string) reportView {
 		GeneratedAt: r.GeneratedAt.Format("2 Jan 2006, 15:04"),
 		TotalIssues: s.TotalIssues,
 		Empty:       s.TotalIssues == 0,
+		Days:        days,
+		ShowDays:    showDays,
+		CompactDays: compactDays,
 		Summary: []statCard{
 			{"Total issues", itoa(s.TotalIssues), "Apartments + departments", colBlue},
 			{"Resolved", itoa(s.Resolved), pct(s.ResolutionRate) + " resolution rate", colGreen},
@@ -291,6 +311,79 @@ func newReportView(r *data.Report, title string) reportView {
 		AptIssues:  issueRows(r.AptIssues, r.TypeColors),
 		DeptIssues: issueRows(r.DeptIssues, r.TypeColors),
 	}
+}
+
+// dayBars builds the per-day activity chart for a multi-day period.
+//
+// It counts the SAME issue rows the tables print, using the same
+// COALESCE(started_at, created_at) rule as issueDate, so a bar can never
+// disagree with the rows below it. It is a presentation grouping, not a new
+// aggregate: no database query and no report calculation changes.
+//
+// The chart is omitted for a single day (nothing to compare) and for periods
+// longer than a month (a bar per day would be unreadable at A4 width).
+func dayBars(r *data.DailyReport) ([]dayBar, bool, bool) {
+	from, err := time.Parse("2006-01-02", r.FromDate)
+	if err != nil {
+		return nil, false, false
+	}
+	to, err := time.Parse("2006-01-02", r.ToDate)
+	if err != nil {
+		to = from
+	}
+	if to.Before(from) {
+		from, to = to, from
+	}
+	days := int(to.Sub(from).Hours()/24) + 1
+	if days < 2 || days > 31 {
+		return nil, false, false
+	}
+
+	counts := make(map[string]int, days)
+	for _, list := range [][]*data.Issue{r.AptIssues, r.DeptIssues} {
+		for _, i := range list {
+			if i == nil {
+				continue
+			}
+			d := i.CreatedAt
+			if i.StartedAt != nil {
+				d = *i.StartedAt
+			}
+			if d.IsZero() {
+				continue
+			}
+			counts[d.Format("2006-01-02")]++
+		}
+	}
+
+	max := 0
+	for _, c := range counts {
+		if c > max {
+			max = c
+		}
+	}
+
+	bars := make([]dayBar, 0, days)
+	for i := 0; i < days; i++ {
+		d := from.AddDate(0, 0, i)
+		c := counts[d.Format("2006-01-02")]
+		h := 0.0
+		if c > 0 && max > 0 {
+			h = float64(c) / float64(max) * 100
+			if h < 3 {
+				h = 3 // a logged day must still show a visible sliver
+			}
+		}
+		bars = append(bars, dayBar{
+			DayNum:  d.Format("02"),
+			Label:   d.Format("2 Jan"),
+			Weekday: d.Format("Mon"),
+			Count:   c,
+			Height:  h,
+			Empty:   c == 0,
+		})
+	}
+	return bars, true, days > 7
 }
 
 // typeBars turns the by-type counts into chart rows, tallest first. The bar
